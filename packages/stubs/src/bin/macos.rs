@@ -1,0 +1,74 @@
+//! macOS Mach-O Stub Entry Point
+//!
+//! This is the entry point for x402-protected macOS executables.
+
+#![cfg(target_os = "macos")]
+
+use x402_stub::{run, StubError};
+
+fn main() {
+    // Set up panic handler
+    std::panic::set_hook(Box::new(|panic_info| {
+        eprintln!("\n❌ x402 Protection Error");
+        eprintln!("   An unexpected error occurred.");
+        if let Some(message) = panic_info.payload().downcast_ref::<&str>() {
+            eprintln!("   Details: {}", message);
+        }
+        eprintln!("\n   Please contact the software vendor for support.\n");
+    }));
+
+    // Run the stub
+    match run() {
+        Ok(()) => {}
+        Err(e) => {
+            handle_error(e);
+            std::process::exit(1);
+        }
+    }
+}
+
+fn handle_error(error: StubError) {
+    eprintln!("\n╭────────────────────────────────────────────────────────────╮");
+    eprintln!("│              x402 Payment Required                          │");
+    eprintln!("╰────────────────────────────────────────────────────────────╯\n");
+
+    match error {
+        StubError::UserCancelled => {
+            eprintln!("   Payment cancelled by user.");
+        }
+        StubError::PaymentFailed(msg) => {
+            eprintln!("   Payment verification failed: {}", msg);
+            eprintln!("\n   Please try again or contact support.");
+        }
+        StubError::NetworkError(msg) => {
+            eprintln!("   Network error: {}", msg);
+            eprintln!("\n   Please check your internet connection and try again.");
+        }
+        StubError::HardwareMismatch(msg) => {
+            eprintln!("   License error: {}", msg);
+            eprintln!("\n   This license was acquired on a different computer.");
+            eprintln!("   Each computer requires its own license.");
+        }
+        StubError::LicenseError(msg) => {
+            eprintln!("   License error: {}", msg);
+        }
+        StubError::DecryptionFailed(msg) => {
+            eprintln!("   Decryption failed: {}", msg);
+            eprintln!("\n   The file may be corrupted or the payment was invalid.");
+        }
+        StubError::InvalidMetadata(msg) => {
+            eprintln!("   Invalid file: {}", msg);
+            eprintln!("\n   This file does not appear to be a valid x402-protected executable.");
+        }
+        StubError::ExecutionError(msg) => {
+            eprintln!("   Execution error: {}", msg);
+        }
+        StubError::Io(msg) => {
+            eprintln!("   I/O error: {}", msg);
+        }
+    }
+
+    // macOS-specific note about Gatekeeper
+    eprintln!("   Note: If you see a Gatekeeper warning, right-click the app");
+    eprintln!("   and select 'Open' to bypass the security prompt.\n");
+}

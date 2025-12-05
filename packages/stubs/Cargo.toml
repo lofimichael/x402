@@ -1,0 +1,68 @@
+[package]
+name = "x402-stub"
+version = "0.1.0"
+edition = "2021"
+description = "x402 payment verification loader stub for protected executables"
+license = "MIT"
+authors = ["x402-protect"]
+
+[lib]
+name = "x402_stub"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "x402-stub-windows"
+path = "src/bin/windows.rs"
+
+[[bin]]
+name = "x402-stub-linux"
+path = "src/bin/linux.rs"
+
+[[bin]]
+name = "x402-stub-macos"
+path = "src/bin/macos.rs"
+
+[dependencies]
+# HTTP client (no OpenSSL dependency - uses rustls)
+ureq = { version = "2.9", default-features = false, features = ["tls", "json"] }
+
+# Cryptography
+aes-gcm = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+base64 = "0.21"
+
+# System info for hardware fingerprinting
+sysinfo = "0.30"
+mac_address = "1.1"
+
+# Platform-specific
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_Security",
+    "Win32_System_SystemInformation",
+]}
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+nix = { version = "0.27", features = ["mman", "fs"] }
+
+[profile.release]
+opt-level = "z"      # Optimize for size
+lto = true           # Link-time optimization
+codegen-units = 1    # Better optimization
+panic = "abort"      # Smaller binary
+strip = true         # Strip symbols
+
+[profile.release.build-override]
+opt-level = "z"

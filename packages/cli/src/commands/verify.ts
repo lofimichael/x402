@@ -1,0 +1,134 @@
+/**
+ * Verify Command
+ *
+ * Verifies payment status for an x402-protected binary.
+ */
+
+import * as fs from "fs/promises";
+import type { CachedLicense, ProtectionMetadata } from "@x402-protect/core";
+import {
+  getCachedLicense,
+  isLicenseValid,
+  checkLicense,
+} from "@x402-protect/core";
+import { inspectFile } from "./inspect.js";
+
+// =============================================================================
+// Verification Implementation
+// =============================================================================
+
+export interface VerifyResult {
+  hasLicense: boolean;
+  isValid: boolean;
+  license?: CachedLicense;
+  metadata?: ProtectionMetadata;
+  error?: string;
+}
+
+/**
+ * Verify license status for a protected file
+ */
+export async function verifyLicense(filePath: string): Promise<VerifyResult> {
+  try {
+    // First inspect the file
+    const inspection = await inspectFile(filePath);
+
+    if (!inspection.isProtected || !inspection.metadata) {
+      return {
+        hasLicense: false,
+        isValid: false,
+        error: "File is not x402-protected",
+      };
+    }
+
+    const metadata = inspection.metadata;
+
+    // Check for cached license
+    const licenseCheck = await checkLicense(metadata);
+
+    return {
+      hasLicense: licenseCheck.valid,
+      isValid: licenseCheck.valid,
+      license: licenseCheck.license,
+      metadata,
+    };
+  } catch (error) {
+    return {
+      hasLicense: false,
+      isValid: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+// =============================================================================
+// CLI Interface
+// =============================================================================
+
+export interface VerifyOptions {
+  file: string;
+  json?: boolean;
+}
+
+/**
+ * Execute verify command from CLI options
+ */
+export async function executeVerify(options: VerifyOptions): Promise<void> {
+  const result = await verifyLicense(options.file);
+
+  if (options.json) {
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+
+  console.log("\n🔐 License Verification\n");
+  console.log(`  File:         ${options.file}`);
+
+  if (result.error) {
+    console.log(`  Status:       ⚠️  ${result.error}`);
+    console.log("");
+    return;
+  }
+
+  if (result.hasLicense && result.isValid) {
+    console.log(`  Status:       ✅ Licensed`);
+
+    if (result.license) {
+      console.log(`  Acquired:     ${result.license.acquiredAt}`);
+      if (result.license.verification.transactionHash) {
+        console.log(`  TX Hash:      ${result.license.verification.transactionHash}`);
+      }
+      if (result.license.validUntil) {
+        console.log(`  Valid Until:  ${result.license.validUntil}`);
+      }
+      if (result.license.hardwareFingerprint) {
+        console.log(`  Hardware:     ${result.license.hardwareFingerprint.slice(0, 16)}...`);
+      }
+    }
+  } else {
+    console.log(`  Status:       ❌ Not licensed`);
+    console.log(`  Action:       Run the protected file to initiate payment`);
+  }
+
+  if (result.metadata) {
+    const req = result.metadata.requirements;
+    console.log("\n💳 Payment Required\n");
+    console.log(`  Amount:       ${formatAmount(req.maxAmountRequired)} USDC`);
+    console.log(`  Network:      ${req.network}`);
+    console.log(`  Pay To:       ${req.payTo}`);
+  }
+
+  console.log("");
+}
+
+/**
+ * Format amount from smallest units to human-readable
+ */
+function formatAmount(amountInUnits: string, decimals = 6): string {
+  const amount = BigInt(amountInUnits);
+  const divisor = BigInt(10 ** decimals);
+  const whole = amount / divisor;
+  const fraction = amount % divisor;
+  const fractionStr = fraction.toString().padStart(decimals, "0").replace(/0+$/, "");
+  return fractionStr ? `${whole}.${fractionStr}` : whole.toString();
+}
