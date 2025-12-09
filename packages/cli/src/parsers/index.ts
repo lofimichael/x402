@@ -9,10 +9,10 @@ import { parsePE, isPE } from "./pe.js";
 import { parseELF, isELF } from "./elf.js";
 import { parseMachO, isMachO, isFatMachO } from "./macho.js";
 
-// Re-export individual parsers
-export * from "./pe.js";
-export * from "./elf.js";
-export * from "./macho.js";
+// Re-export individual parsers with explicit names to avoid conflicts
+export { parsePE, isPE, PE_CONSTANTS, addSection as addPESection, updateEntryPoint as updatePEEntryPoint } from "./pe.js";
+export { parseELF, isELF, ELF_CONSTANTS, addSection as addELFSection, updateEntryPoint as updateELFEntryPoint } from "./elf.js";
+export { parseMachO, isMachO, isFatMachO, MACHO_CONSTANTS, addSection as addMachOSection, appendData, removeCodeSignature } from "./macho.js";
 
 /**
  * Detect the executable format of a buffer

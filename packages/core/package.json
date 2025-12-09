@@ -25,8 +25,11 @@
   },
   "scripts": {
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:generate-vectors": "npx tsx scripts/generate-crypto-vectors.ts > tests/fixtures/crypto-vectors.json && cp tests/fixtures/crypto-vectors.json ../stubs/tests/fixtures/ && cp tests/fixtures/crypto-vectors.json ../cli/tests/fixtures/"
   },
   "dependencies": {
     "@noble/hashes": "^1.3.3",

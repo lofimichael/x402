@@ -1,0 +1,112 @@
+{
+  "description": "x402 crypto test vectors for TypeScript <-> Rust compatibility",
+  "version": "1.0.0",
+  "keyDerivation": [
+    {
+      "name": "standard case",
+      "transactionHash": "0xabababababababababababababababababababababababababababababababab",
+      "fileHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "expectedKey": "9441076bcdfd01a8329bdbf519060c1a761c09e566b96f203e4640b4973e9ebb"
+    },
+    {
+      "name": "all zeros",
+      "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "fileHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expectedKey": "f6be0184e6a72edd05ed9998af6aa8908923c6202d14ea6e41fef0ee8d636edd"
+    },
+    {
+      "name": "all ones",
+      "transactionHash": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fileHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expectedKey": "d3734a5ae5f2713757d5ef55eb9d034fec64aecf2b2148c28fc84fb927d8e281"
+    },
+    {
+      "name": "mixed pattern",
+      "transactionHash": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+      "fileHash": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+      "expectedKey": "77e751ea8a70a30e16edae6fc23b68bd554e3dfe2263f0e1861079a0294f85a9"
+    },
+    {
+      "name": "real-world example",
+      "transactionHash": "0x742d35cc6634c0532925a3b844bc454e4438f44e61a82d6f1c8c5a9b4d5e6f70",
+      "fileHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expectedKey": "24b8039aab773973937562e5c2d2a8458b0f82602fb5b757cbc49040a55733ba"
+    }
+  ],
+  "cacheKeyDerivation": [
+    {
+      "name": "standard fingerprint",
+      "hardwareFingerprint": "abc123def456",
+      "fileHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "expectedKey": "fc10c2fe4ec9dfe0ddf8763bf68b46729864b23c1caae9930190dd9a8736cadf"
+    },
+    {
+      "name": "long fingerprint",
+      "hardwareFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fileHash": "abababababababababababababababababababababababababababababababab",
+      "expectedKey": "c7808e75446123a7e790e05a747d41cec0a52a6c35308210c2f3d90d60f23564"
+    },
+    {
+      "name": "sha256 fingerprint",
+      "hardwareFingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fileHash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "expectedKey": "116e43a6649fff547b30e38874695ddd5caa5e94b391b7de41569c73487a0930"
+    }
+  ],
+  "encryption": [
+    {
+      "name": "small payload with AAD",
+      "plaintextHex": "48656c6c6f2c207834303221",
+      "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "nonceHex": "000000000000000000000000",
+      "aadHex": "746573742d616164",
+      "expectedCiphertextHex": "86c22c51224c4b16337ef7f29ac0e4052662bda7330d3383591182a7"
+    },
+    {
+      "name": "empty payload",
+      "plaintextHex": "",
+      "keyHex": "0101010101010101010101010101010101010101010101010101010101010101",
+      "nonceHex": "020202020202020202020202",
+      "aadHex": "",
+      "expectedCiphertextHex": "b1347e98b8864e4b5d735d165dbb5c3b"
+    },
+    {
+      "name": "binary payload with JSON AAD",
+      "plaintextHex": "000102fffefd",
+      "keyHex": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+      "nonceHex": "fedcba9876543210fedcba98",
+      "aadHex": "7b2276657273696f6e223a317d",
+      "expectedCiphertextHex": "9028feeb7eefed0be7adaaf87e23cc0f27332856d194"
+    },
+    {
+      "name": "1KB payload",
+      "plaintextHex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "keyHex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "nonceHex": "123456789abcdef012345678",
+      "aadHex": "783430322d70726f746563742d6d65746164617461",
+      "expectedCiphertextHex": "395c76e1d825ae315b6c4c4274ff9d01eeaf974c8c78d6e6490fd3579661a162260ba0085424844db585682ae982ebc03e10e7db95cf3692a04007053be571d3c5111d468195b904df189d68c1f3381445d5d44a8566ce1a94bef41caac896039dd7aebb582ffdce128377a6a7010595117bb145d8b1c2f2b56b7fb505070d9be0d7cba8bdddd725af5ed6321cf79c5fc312c5ba36153d55ed5d5b5643180c5db02a79014872bdfad9fc8fa3ebf8cf172fb795749fabfa3342ae1a026c359293d715939a234e126d03f7a3bdc7649e150e25d7ff1465df40e1e8c176fe0a98c4e526546c68df6815330e84e20b5a10b057eb99295508b9eca577f83d3341e5ac925334ef289c87926b23955dab0771105e358783d8a620bb65c2fdc8b630596b95e70e6db1ef8c3f63dc84a3b43cf9a695d79b122e6f9b2916f5089c52a3e8134ebd545720a87d3396b9168fa4ff3c1f10146a8766aa301c8aab70d287ddbc593495ae0d1bf7aad4fa7a7264326f04cb0289a2bb04eb81cb552c36034eb96eb5ed6ee07edee7e9eaff22cc9286224abbaaee86bb44fdefe33fbfe4692d660ccbaae82a24f4534d274b68013c1d968358d575d61b7f800b339e74987f7882bb988e45ef4ad1c02f727bec3a5e76f5e004117d54170d13c83911ee8135c7d1d2a59d285948758f1fc66cbdcc98a20f63b4d6d7894f45298056d3a3f6d766eddfae3323866e6b9cd30cf3c852bdb8cfbddf700088dd3ff66179480ce91a4cdf9dd021984676a92bc485581e395d0271ae6d11fa5b8aa31c3bd3fa3b1ff694194819b2fbd079abf5248dc35a647b36d91d3228b34365aa28bff17d3eb9029ada0a74afb08e4999fc7a7e2daffa9d73ffd494c894034f0a694c0451d2e5460d763e6a9bb4c12fca759c93134e38f591e30d066d172c684bd4fa0ca2346fe2ca83f27cb623f54df59d07c231090341ec6afd33418fa941b6b700c15e80dfa36ccda3cc97e743a208e2e0b66f93deef8a32fa971c9171a185104257178075f2b16ba2db7a1c0d1f8fda78ec016e0058cfc99019c850f88d6d42724b1620b420f6475eea103ee2c2c07d35890d97a409d50683b735fcfc0b528e3e138d9b8ab03b73624629749dacc8c44aa0b100f382cc90ef03a25860ac57df84e031aa8bc50a370095341ee6ab91127b1d86254625280781add0a2a7146bfa0eb3908c440ff9fe81c13dda2df43ca2f84ef0587ffec7c69262455533a24945b2e34a6a67e29d68ed185d731e225611b82b14ad71579102d05f2fdc831cd2c3106a0ddefa821eafe9b858ecaf925b0cde4eb2d14d8b03ede89f8ceaf2f531e4d94831b451afd6c0a8ae45408de013090c8a6fc880f546da018da577394da81a9da1d4ad0f1015dbec454775f1843a5637393f1d2cdf3cbb1933c8e36e81f37c08e68ff5f473105bd1bd8d993fc5712008621ee86487e20829ae"
+    }
+  ],
+  "hashing": [
+    {
+      "name": "empty input",
+      "inputHex": "",
+      "expectedHashHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "hello",
+      "inputHex": "68656c6c6f",
+      "expectedHashHex": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+    },
+    {
+      "name": "single byte",
+      "inputHex": "00",
+      "expectedHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "name": "256 bytes",
+      "inputHex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "expectedHashHex": "80125c62d518fac6f8b487e1f784c1f12a6acc5d607d554f2e3cccf5342dd29a"
+    }
+  ]
+}

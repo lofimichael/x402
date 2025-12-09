@@ -83,10 +83,18 @@ export async function inspectFile(filePath: string): Promise<InspectionResult> {
 
 /**
  * Find x402 magic marker in buffer
+ *
+ * Searches backwards from end of file for magic bytes.
+ * Validates candidates by checking that the following bytes represent
+ * a plausible metadata length to avoid false positives (e.g., "x402"
+ * appearing in JSON strings like the default description).
  */
 function findX402Magic(buffer: Uint8Array): { found: boolean; offset: number } {
+  const MAX_REASONABLE_METADATA_SIZE = 1024 * 1024; // 1MB max metadata
+
   // Search from the end backwards (magic is after original binary)
   for (let i = buffer.length - X402_MAGIC.length; i >= 0; i--) {
+    // Check if magic bytes match at this position
     let match = true;
     for (let j = 0; j < X402_MAGIC.length; j++) {
       if (buffer[i + j] !== X402_MAGIC[j]) {
@@ -94,8 +102,29 @@ function findX402Magic(buffer: Uint8Array): { found: boolean; offset: number } {
         break;
       }
     }
+
     if (match) {
-      return { found: true, offset: i };
+      // Validate: next 4 bytes should be a reasonable metadata length
+      const lengthOffset = i + X402_MAGIC.length;
+      if (lengthOffset + 4 <= buffer.length) {
+        const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+        const candidateLength = view.getUint32(lengthOffset, true);
+
+        // Metadata length should be reasonable:
+        // - Greater than 0 (must have some metadata)
+        // - Less than 1MB (reasonable upper bound)
+        // - Fits within remaining file space
+        const metadataEnd = lengthOffset + 4 + candidateLength;
+        if (
+          candidateLength > 0 &&
+          candidateLength < MAX_REASONABLE_METADATA_SIZE &&
+          metadataEnd <= buffer.length
+        ) {
+          return { found: true, offset: i };
+        }
+      }
+      // Invalid length - this was a false positive (e.g., "x402" in JSON string)
+      // Continue searching backwards for the real magic marker
     }
   }
 

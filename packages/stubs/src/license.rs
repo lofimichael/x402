@@ -80,7 +80,7 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
         // Parse ISO 8601 timestamp and compare with now
         // For simplicity, we'll do string comparison (works for ISO 8601)
         let now = chrono_lite_now();
-        if now > valid_until.as_str() {
+        if now.as_str() > valid_until.as_str() {
             // License expired - remove it
             let _ = std::fs::remove_file(&license_path);
             return Ok(None);

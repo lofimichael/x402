@@ -18,7 +18,7 @@ pub mod metadata;
 pub mod payment;
 pub mod x402;
 
-use error::StubError;
+pub use error::StubError;
 use metadata::ProtectionMetadata;
 
 /// Magic bytes to identify x402-protected files

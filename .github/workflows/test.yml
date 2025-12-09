@@ -1,0 +1,316 @@
+name: Test Suite
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run daily at 6 AM UTC for testnet integration tests
+    - cron: '0 6 * * *'
+
+env:
+  NODE_VERSION: '20'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # ===========================================================================
+  # TypeScript Tests
+  # ===========================================================================
+  test-typescript:
+    name: TypeScript Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint --if-present
+
+      - name: Run type check
+        run: npm run typecheck --if-present
+
+      - name: Run tests (core)
+        run: npm run test --workspace=@x402-protect/core -- --coverage
+        env:
+          CI: true
+
+      - name: Run tests (cli)
+        run: npm run test --workspace=@x402-protect/cli -- --coverage
+        env:
+          CI: true
+
+      - name: Upload coverage (core)
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          files: ./packages/core/coverage/lcov.info
+          flags: core
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Upload coverage (cli)
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          files: ./packages/cli/coverage/lcov.info
+          flags: cli
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # ===========================================================================
+  # Rust Tests (Cross-Platform Matrix)
+  # ===========================================================================
+  test-rust:
+    name: Rust Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: x86_64-apple-darwin
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/stubs/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Check formatting
+        working-directory: packages/stubs
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        working-directory: packages/stubs
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Run tests
+        working-directory: packages/stubs
+        run: cargo test --all-features
+
+      - name: Build release
+        working-directory: packages/stubs
+        run: cargo build --release
+
+  # ===========================================================================
+  # Cross-Language Crypto Compatibility
+  # ===========================================================================
+  test-crypto-compat:
+    name: Crypto Compatibility (TS ↔ Rust)
+    needs: [test-typescript, test-rust]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run crypto compatibility tests
+        run: npm run test:crypto-compat --if-present
+
+  # ===========================================================================
+  # Integration Tests
+  # ===========================================================================
+  test-integration:
+    name: Integration Tests
+    needs: [test-typescript, test-rust]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Rust stubs
+        working-directory: packages/stubs
+        run: cargo build --release
+
+      - name: Run integration tests
+        run: npm run test:integration --if-present
+        env:
+          CI: true
+
+  # ===========================================================================
+  # E2E Testnet Tests (Scheduled Only)
+  # ===========================================================================
+  test-e2e-testnet:
+    name: E2E Testnet Tests
+    if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[test-e2e]')
+    needs: [test-integration]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run E2E testnet tests
+        run: npm run test:e2e --if-present
+        env:
+          CI: true
+          X402_TESTNET_PRIVATE_KEY: ${{ secrets.X402_TESTNET_PRIVATE_KEY }}
+          X402_FACILITATOR_URL: ${{ secrets.X402_FACILITATOR_URL }}
+
+  # ===========================================================================
+  # Build Verification
+  # ===========================================================================
+  build:
+    name: Build Verification
+    needs: [test-typescript, test-rust]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript packages
+        run: npm run build --if-present
+
+      - name: Build Rust stubs (all platforms)
+        working-directory: packages/stubs
+        run: |
+          rustup target add x86_64-pc-windows-gnu
+          rustup target add x86_64-apple-darwin
+          cargo build --release
+
+      - name: Verify CLI works
+        run: |
+          cd packages/cli
+          npx tsx src/index.ts --help
+
+  # ===========================================================================
+  # Security Audit
+  # ===========================================================================
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: NPM Audit
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+      - name: Cargo Audit
+        working-directory: packages/stubs
+        run: |
+          cargo install cargo-audit
+          cargo audit
+        continue-on-error: true
+
+  # ===========================================================================
+  # Summary Job
+  # ===========================================================================
+  test-summary:
+    name: Test Summary
+    if: always()
+    needs: [test-typescript, test-rust, test-integration, build, security-audit]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check test results
+        run: |
+          if [ "${{ needs.test-typescript.result }}" != "success" ]; then
+            echo "TypeScript tests failed"
+            exit 1
+          fi
+          if [ "${{ needs.test-rust.result }}" != "success" ]; then
+            echo "Rust tests failed"
+            exit 1
+          fi
+          if [ "${{ needs.test-integration.result }}" != "success" ] && [ "${{ needs.test-integration.result }}" != "skipped" ]; then
+            echo "Integration tests failed"
+            exit 1
+          fi
+          if [ "${{ needs.build.result }}" != "success" ]; then
+            echo "Build verification failed"
+            exit 1
+          fi
+          echo "All tests passed!"

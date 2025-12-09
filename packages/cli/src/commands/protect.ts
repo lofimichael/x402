@@ -182,9 +182,7 @@ function buildPaymentRequirements(
  * The Rust stub will be integrated later.
  */
 function buildProtectedExecutable(
-  parsed: ReturnType<typeof parseExecutable> extends { success: true; data: infer T }
-    ? T
-    : never,
+  parsed: import("@x402-protect/core").ParsedExecutable,
   encryptedPayload: Uint8Array,
   metadata: ProtectionMetadata,
   protectionKey: Uint8Array

@@ -22,6 +22,15 @@ path = "src/bin/linux.rs"
 name = "x402-stub-macos"
 path = "src/bin/macos.rs"
 
+# Test binaries for integration testing
+[[bin]]
+name = "test-exit42"
+path = "src/bin/test_exit42.rs"
+
+[[bin]]
+name = "test-hello"
+path = "src/bin/test_hello.rs"
+
 [dependencies]
 # HTTP client (no OpenSSL dependency - uses rustls)
 ureq = { version = "2.9", default-features = false, features = ["tls", "json"] }

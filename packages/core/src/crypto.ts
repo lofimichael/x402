@@ -8,7 +8,7 @@
 import { sha256 } from "@noble/hashes/sha256";
 import { hkdf } from "@noble/hashes/hkdf";
 import { gcm } from "@noble/ciphers/aes";
-import { randomBytes } from "@noble/ciphers/webcrypto";
+import { randomBytes } from "@noble/ciphers/webcrypto/utils";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
 import type { ProtectionMetadata, HexString } from "./types.js";
 

@@ -89,10 +89,10 @@ export async function cacheLicense(
     hardwareFingerprint: fingerprint,
   };
 
-  // Write license file
+  // Write license file (with BigInt serialization)
   await fs.writeFile(
     path.join(cacheDir, LICENSE_FILE),
-    JSON.stringify(license, null, 2),
+    JSON.stringify(license, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2),
     "utf-8"
   );
 }

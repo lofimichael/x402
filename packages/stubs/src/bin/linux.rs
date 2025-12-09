@@ -2,14 +2,27 @@
 //!
 //! This is the entry point for x402-protected Linux executables.
 
-#![cfg(target_os = "linux")]
-
-use x402_stub::{run, StubError};
-
 fn main() {
+    #[cfg(target_os = "linux")]
+    {
+        linux_main();
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        eprintln!("Error: This stub is only for Linux.");
+        eprintln!("       Use x402-stub-macos or x402-stub-windows for other platforms.");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn linux_main() {
+    use x402_stub::{run, StubError};
+
     // Set up panic handler
     std::panic::set_hook(Box::new(|panic_info| {
-        eprintln!("\n❌ x402 Protection Error");
+        eprintln!("\n\u{274c} x402 Protection Error");
         eprintln!("   An unexpected error occurred.");
         if let Some(message) = panic_info.payload().downcast_ref::<&str>() {
             eprintln!("   Details: {}", message);
@@ -27,10 +40,13 @@ fn main() {
     }
 }
 
-fn handle_error(error: StubError) {
-    eprintln!("\n┌────────────────────────────────────────────────────────────┐");
-    eprintln!("│              x402 Payment Required                          │");
-    eprintln!("└────────────────────────────────────────────────────────────┘\n");
+#[cfg(target_os = "linux")]
+fn handle_error(error: x402_stub::StubError) {
+    use x402_stub::StubError;
+
+    eprintln!("\n\u{250c}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2510}");
+    eprintln!("\u{2502}              x402 Payment Required                          \u{2502}");
+    eprintln!("\u{2514}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2518}\n");
 
     match error {
         StubError::UserCancelled => {

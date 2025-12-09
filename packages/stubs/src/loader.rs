@@ -464,7 +464,7 @@ fn execute_macho_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> St
 // Fallback for unsupported platforms
 // =============================================================================
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(not(target_os = "windows"))]
 fn execute_pe_in_memory(_payload: &[u8], _metadata: &ProtectionMetadata) -> StubResult<()> {
     Err(StubError::ExecutionError(
         "PE execution not supported on this platform".into(),
