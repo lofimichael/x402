@@ -18,6 +18,20 @@ See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platfor
 - **Depends on:** Platform trait refactor + license model extension (Phase 2)
 - **Context:** Platform trait should include `lock_license_cache()` method. Each platform implements with native locking (flock on Unix, LockFile on Windows). Atomic read-decrement-write under lock.
 
+### v2 Metadata Type Migration (Clean Break)
+- **What:** Replace existing ProtectionMetadata (TS + Rust) with v2 schema types. Clean break — no backwards compat with v1.
+- **Why:** Current types are v1 (single payment, no signing). v2 (multi-payment, Ed25519 signing, licensing) is the target. JSON Schema (`schemas/metadata-v2.schema.json`) is the single source of truth.
+- **Effort:** M (CC: ~30 min)
+- **Depends on:** Package rename (@x402-sign)
+- **Context:** Touches every file that references ProtectionMetadata. Generate or hand-write TS types from JSON Schema, update Rust structs to match. Add schema validation test.
+
+### Ed25519 Signing Implementation
+- **What:** Add Ed25519 keypair generation (`x402-sign keygen`) and JCS-canonicalized metadata signing to core + CLI.
+- **Why:** Developer signing is the foundation of the trust layer. Everything else (registry, verification, audit) depends on signed metadata.
+- **Effort:** M (CC: ~45 min)
+- **Depends on:** v2 metadata types, package rename
+- **Context:** Uses @noble/ed25519 (TS) and ed25519-dalek (Rust). Needs cross-language test vectors (same pattern as existing crypto compat tests). JCS (RFC 8785) for deterministic JSON serialization before signing.
+
 ## P2
 
 ### World AgentKit Integration
