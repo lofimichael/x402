@@ -83,7 +83,7 @@ fn execute_payload(exe_data: &[u8], metadata: &ProtectionMetadata, key: &[u8]) -
 
     // Verify hash matches original
     let hash = crypto::sha256(&decrypted);
-    let hash_hex = hex::encode(&hash);
+    let hash_hex = hex::encode(hash);
 
     if hash_hex != metadata.original_hash {
         return Err(StubError::DecryptionFailed(

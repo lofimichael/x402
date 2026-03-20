@@ -17,7 +17,7 @@
     "test:rust": "cd packages/stubs && cargo test",
     "test:coverage": "npm run test:coverage --workspaces",
     "test:all": "echo '📦 Phase 1: Build TypeScript...' && npm run build && echo '🦀 Phase 2: Build Rust...' && npm run build:rust && echo '🧪 Phase 3: Core Tests...' && npm run test:core && echo '🔧 Phase 4: CLI Tests...' && npm run test:cli && echo '⚙️ Phase 5: Rust Tests...' && npm run test:rust && echo '✅ All tests passed!'",
-    "lint": "eslint packages/*/src",
+    "lint": "eslint packages/core/src packages/cli/src",
     "clean": "rm -rf packages/*/dist"
   },
   "repository": {

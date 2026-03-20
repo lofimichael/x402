@@ -64,7 +64,7 @@ windows = { version = "0.52", features = [
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-nix = { version = "0.27", features = ["mman", "fs"] }
+nix = { version = "0.27", features = ["mman", "fs", "process"] }
 
 [profile.release]
 opt-level = "z"      # Optimize for size

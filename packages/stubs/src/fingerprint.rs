@@ -95,26 +95,20 @@ pub fn generate_fingerprint() -> StubResult<String> {
 fn get_mac_addresses() -> StubResult<Vec<String>> {
     let mut macs = Vec::new();
 
-    if let Ok(mac) = mac_address::get_mac_address() {
-        if let Some(addr) = mac {
+    if let Ok(Some(addr)) = mac_address::get_mac_address() {
+        macs.push(addr.to_string());
+    }
+
+    // Try to get all MAC addresses
+    if let Ok(Some(addr)) = mac_address::mac_address_by_name("eth0") {
+        if !macs.contains(&addr.to_string()) {
             macs.push(addr.to_string());
         }
     }
 
-    // Try to get all MAC addresses
-    if let Ok(all_macs) = mac_address::mac_address_by_name("eth0") {
-        if let Some(addr) = all_macs {
-            if !macs.contains(&addr.to_string()) {
-                macs.push(addr.to_string());
-            }
-        }
-    }
-
-    if let Ok(all_macs) = mac_address::mac_address_by_name("en0") {
-        if let Some(addr) = all_macs {
-            if !macs.contains(&addr.to_string()) {
-                macs.push(addr.to_string());
-            }
+    if let Ok(Some(addr)) = mac_address::mac_address_by_name("en0") {
+        if !macs.contains(&addr.to_string()) {
+            macs.push(addr.to_string());
         }
     }
 

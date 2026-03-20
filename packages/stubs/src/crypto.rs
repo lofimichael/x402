@@ -116,7 +116,7 @@ pub fn decrypt_payload(
     let nonce = Nonce::from_slice(&nonce_bytes);
 
     // Build AAD (Additional Authenticated Data)
-    let aad = build_aad(metadata)?;
+    let _aad = build_aad(metadata)?;
 
     // Create cipher
     let cipher = Aes256Gcm::new_from_slice(key)
