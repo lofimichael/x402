@@ -22,10 +22,17 @@
 └────────────────────────────────────────────────────────┘
 ```
 
+## Packages
+
+| Package | npm | Description |
+|---------|-----|-------------|
+| [`@x402-sign/cli`](https://www.npmjs.com/package/@x402-sign/cli) | [![npm](https://img.shields.io/npm/v/@x402-sign/cli)](https://www.npmjs.com/package/@x402-sign/cli) | CLI tool — protect, inspect, verify executables |
+| [`@x402-sign/core`](https://www.npmjs.com/package/@x402-sign/core) | [![npm](https://img.shields.io/npm/v/@x402-sign/core)](https://www.npmjs.com/package/@x402-sign/core) | Core library — crypto, types, x402 client |
+
 ## Quick Start
 
 ```bash
-# Install
+# Install the CLI
 npm install -g @x402-sign/cli
 
 # Protect an executable
@@ -40,6 +47,18 @@ x402-sign inspect myapp-protected.exe
 
 # Check license status
 x402-sign verify myapp-protected.exe
+```
+
+### Use as a library
+
+```bash
+npm install @x402-sign/core
+```
+
+```typescript
+import { deriveEncryptionKey, hash } from "@x402-sign/core/crypto";
+import { X402Client } from "@x402-sign/core/client";
+import type { ProtectionMetadata, PaymentRequirements } from "@x402-sign/core/types";
 ```
 
 ## Why x402-sign?
