@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.2.0] - 2026-03-20
+
+### Fixed
+- CI: Add `@vitest/coverage-v8` dependency for coverage reporting
+- CI: Add `Win32_System_Diagnostics_Debug` feature for Windows PE loader
+- CI: Fix PE struct type conflict (specific import vs wildcard)
+- CI: Add `#[allow(non_snake_case)]` on Windows PE structs for clippy
+- CI: Fix redundant cast, function pointer cast, and unused Result in PE loader
+
+### Added
+- npm package badges and library usage docs in README
+
 ## [0.1.1.0] - 2026-03-20
 
 ### Added
