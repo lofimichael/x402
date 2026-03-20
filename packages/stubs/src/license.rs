@@ -44,9 +44,8 @@ pub struct CachedLicense {
 
 /// Get the cache directory for a file
 fn get_cache_dir(file_hash: &str) -> StubResult<PathBuf> {
-    let home = dirs::home_dir().ok_or_else(|| {
-        StubError::LicenseError("Could not determine home directory".into())
-    })?;
+    let home = dirs::home_dir()
+        .ok_or_else(|| StubError::LicenseError("Could not determine home directory".into()))?;
 
     Ok(home.join(LICENSE_DIR).join(file_hash))
 }
@@ -103,7 +102,9 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
     let decryption_key = decrypt_from_cache(&encrypted_key, &cache_key)?;
 
     if decryption_key.len() != KEY_SIZE {
-        return Err(StubError::LicenseError("Invalid decryption key size".into()));
+        return Err(StubError::LicenseError(
+            "Invalid decryption key size".into(),
+        ));
     }
 
     Ok(Some(decryption_key))

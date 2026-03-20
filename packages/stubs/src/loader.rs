@@ -73,7 +73,9 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
         };
 
         if base_addr.is_null() {
-            return Err(StubError::ExecutionError("Failed to allocate memory".into()));
+            return Err(StubError::ExecutionError(
+                "Failed to allocate memory".into(),
+            ));
         }
 
         // Copy headers
@@ -82,8 +84,7 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
 
         // Copy sections
         let section_count = (*nt_headers).FileHeader.NumberOfSections as usize;
-        let sections_base = (nt_headers as *const u8)
-            .add(std::mem::size_of::<IMAGE_NT_HEADERS64>())
+        let sections_base = (nt_headers as *const u8).add(std::mem::size_of::<IMAGE_NT_HEADERS64>())
             as *const IMAGE_SECTION_HEADER;
 
         for i in 0..section_count {
@@ -138,19 +139,25 @@ unsafe fn process_relocations(
 ) -> StubResult<()> {
     use windows::Win32::System::SystemServices::*;
 
-    let reloc_dir = &(*nt_headers).OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC.0 as usize];
+    let reloc_dir =
+        &(*nt_headers).OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC.0 as usize];
 
     if reloc_dir.VirtualAddress == 0 || reloc_dir.Size == 0 {
         return Ok(());
     }
 
-    let mut reloc_block = (base as usize + reloc_dir.VirtualAddress as usize) as *const IMAGE_BASE_RELOCATION;
-    let reloc_end = (reloc_block as usize + reloc_dir.Size as usize) as *const IMAGE_BASE_RELOCATION;
+    let mut reloc_block =
+        (base as usize + reloc_dir.VirtualAddress as usize) as *const IMAGE_BASE_RELOCATION;
+    let reloc_end =
+        (reloc_block as usize + reloc_dir.Size as usize) as *const IMAGE_BASE_RELOCATION;
 
     while (reloc_block as usize) < (reloc_end as usize) && (*reloc_block).SizeOfBlock > 0 {
         let page_base = base as usize + (*reloc_block).VirtualAddress as usize;
-        let entry_count = ((*reloc_block).SizeOfBlock as usize - std::mem::size_of::<IMAGE_BASE_RELOCATION>()) / 2;
-        let entries = (reloc_block as *const u8).add(std::mem::size_of::<IMAGE_BASE_RELOCATION>()) as *const u16;
+        let entry_count = ((*reloc_block).SizeOfBlock as usize
+            - std::mem::size_of::<IMAGE_BASE_RELOCATION>())
+            / 2;
+        let entries = (reloc_block as *const u8).add(std::mem::size_of::<IMAGE_BASE_RELOCATION>())
+            as *const u16;
 
         for i in 0..entry_count {
             let entry = *entries.add(i);
@@ -173,7 +180,8 @@ unsafe fn process_relocations(
             }
         }
 
-        reloc_block = (reloc_block as usize + (*reloc_block).SizeOfBlock as usize) as *const IMAGE_BASE_RELOCATION;
+        reloc_block = (reloc_block as usize + (*reloc_block).SizeOfBlock as usize)
+            as *const IMAGE_BASE_RELOCATION;
     }
 
     Ok(())
@@ -192,7 +200,8 @@ unsafe fn process_imports(
         return Ok(());
     }
 
-    let mut import_desc = (base as usize + import_dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
+    let mut import_desc =
+        (base as usize + import_dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
 
     while (*import_desc).Name != 0 {
         let dll_name = (base as usize + (*import_desc).Name as usize) as *const i8;
@@ -398,9 +407,7 @@ fn execute_elf_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> Stub
     }
 
     // Execute from memfd
-    let args: Vec<CString> = std::env::args()
-        .map(|a| CString::new(a).unwrap())
-        .collect();
+    let args: Vec<CString> = std::env::args().map(|a| CString::new(a).unwrap()).collect();
     let env: Vec<CString> = std::env::vars()
         .map(|(k, v)| CString::new(format!("{}={}", k, v)).unwrap())
         .collect();

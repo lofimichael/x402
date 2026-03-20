@@ -65,11 +65,7 @@ pub fn run() -> StubResult<()> {
 }
 
 /// Decrypt and execute the protected payload
-fn execute_payload(
-    exe_data: &[u8],
-    metadata: &ProtectionMetadata,
-    key: &[u8],
-) -> StubResult<()> {
+fn execute_payload(exe_data: &[u8], metadata: &ProtectionMetadata, key: &[u8]) -> StubResult<()> {
     // Extract encrypted payload
     let payload_start = metadata.encrypted_payload_offset;
     let payload_end = payload_start + metadata.encrypted_payload_size;

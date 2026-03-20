@@ -160,7 +160,9 @@ fn open_url(url: &str) -> StubResult<()> {
 /// Read payment proof from stdin
 fn read_payment_proof() -> StubResult<String> {
     print!("Payment proof: ");
-    io::stdout().flush().map_err(|e| StubError::Io(e.to_string()))?;
+    io::stdout()
+        .flush()
+        .map_err(|e| StubError::Io(e.to_string()))?;
 
     let mut input = String::new();
     io::stdin()

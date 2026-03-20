@@ -89,7 +89,9 @@ mod crypto_impl {
     const CACHE_SALT_PREFIX: &[u8] = b"x402-cache-";
 
     pub fn derive_decryption_key(transaction_hash: &str, file_hash: &str) -> [u8; KEY_SIZE] {
-        let tx_hash = transaction_hash.strip_prefix("0x").unwrap_or(transaction_hash);
+        let tx_hash = transaction_hash
+            .strip_prefix("0x")
+            .unwrap_or(transaction_hash);
         let ikm = hex::decode(tx_hash).expect("Invalid transaction hash");
 
         let mut salt = Vec::with_capacity(HKDF_SALT_PREFIX.len() + file_hash.len());

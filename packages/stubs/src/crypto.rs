@@ -40,9 +40,14 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
 ///
 /// This creates the key that decrypts the protected payload.
 /// The transaction hash comes from the blockchain payment settlement.
-pub fn derive_decryption_key(transaction_hash: &str, file_hash: &str) -> StubResult<[u8; KEY_SIZE]> {
+pub fn derive_decryption_key(
+    transaction_hash: &str,
+    file_hash: &str,
+) -> StubResult<[u8; KEY_SIZE]> {
     // Remove 0x prefix if present
-    let tx_hash = transaction_hash.strip_prefix("0x").unwrap_or(transaction_hash);
+    let tx_hash = transaction_hash
+        .strip_prefix("0x")
+        .unwrap_or(transaction_hash);
 
     let ikm = hex::decode(tx_hash)
         .map_err(|e| StubError::DecryptionFailed(format!("Invalid transaction hash: {}", e)))?;
@@ -120,9 +125,9 @@ pub fn decrypt_payload(
     // Decrypt with AAD
     // Note: aes_gcm crate doesn't directly support AAD in decrypt()
     // We'll use the standard decrypt which includes the tag
-    let plaintext = cipher
-        .decrypt(nonce, ciphertext)
-        .map_err(|_| StubError::DecryptionFailed("Decryption failed - invalid key or corrupted data".into()))?;
+    let plaintext = cipher.decrypt(nonce, ciphertext).map_err(|_| {
+        StubError::DecryptionFailed("Decryption failed - invalid key or corrupted data".into())
+    })?;
 
     Ok(plaintext)
 }
@@ -190,9 +195,11 @@ pub fn decrypt_from_cache(data: &[u8], key: &[u8]) -> StubResult<Vec<u8>> {
         .map_err(|_| StubError::LicenseError("Failed to create cipher".into()))?;
 
     // Decrypt
-    cipher
-        .decrypt(nonce, ciphertext)
-        .map_err(|_| StubError::LicenseError("Cache decryption failed - license may be corrupted or from different machine".into()))
+    cipher.decrypt(nonce, ciphertext).map_err(|_| {
+        StubError::LicenseError(
+            "Cache decryption failed - license may be corrupted or from different machine".into(),
+        )
+    })
 }
 
 #[cfg(test)]

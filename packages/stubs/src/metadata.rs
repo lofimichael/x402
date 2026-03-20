@@ -76,9 +76,8 @@ pub struct ProtectionMetadata {
 /// Find and parse x402 metadata from executable data
 pub fn find_metadata(data: &[u8]) -> StubResult<ProtectionMetadata> {
     // Search for x402 magic marker (search from end backwards)
-    let magic_pos = find_magic(data).ok_or_else(|| {
-        StubError::InvalidMetadata("x402 magic marker not found".into())
-    })?;
+    let magic_pos = find_magic(data)
+        .ok_or_else(|| StubError::InvalidMetadata("x402 magic marker not found".into()))?;
 
     // Read metadata length (4 bytes after magic, little-endian)
     let length_pos = magic_pos + X402_MAGIC.len();
