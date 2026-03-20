@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x402.org/schemas/metadata-v2.schema.json",
+  "title": "x402-sign Metadata v2",
+  "description": "Metadata format for x402-sign protected binaries. Embeds developer identity (Ed25519 signature), multi-protocol payment requirements, and licensing terms. This is the single source of truth for the metadata format -- Rust/TS types are generated or validated against this schema.",
+  "type": "object",
+  "required": [
+    "version",
+    "magic",
+    "resource",
+    "originalHash",
+    "originalEntryPoint",
+    "encryptedPayloadOffset",
+    "encryptedPayloadSize",
+    "nonce",
+    "format",
+    "createdAt",
+    "signature",
+    "payments",
+    "licensing"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2,
+      "description": "Schema version. Must be exactly 2."
+    },
+    "magic": {
+      "type": "string",
+      "const": "x402",
+      "description": "Magic identifier. Must be exactly \"x402\". Used for quick detection of x402-sign metadata in binary trailers."
+    },
+    "resource": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Resource identifier for this binary. Typically the original filename or a developer-chosen slug (e.g. \"my-tool-v1.2.0\")."
+    },
+    "originalHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 hex digest of the original (unprotected) binary. Used to verify decryption integrity."
+    },
+    "originalEntryPoint": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Original entry point offset within the decrypted binary, in bytes. The stub restores this before in-memory execution."
+    },
+    "encryptedPayloadOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Byte offset from the start of the protected binary to the beginning of the AES-GCM encrypted payload."
+    },
+    "encryptedPayloadSize": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Size in bytes of the AES-GCM encrypted payload."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$",
+      "description": "Hex-encoded nonce (IV) used for AES-256-GCM encryption of the payload. Typically 24 hex characters (12 bytes)."
+    },
+    "format": {
+      "type": "string",
+      "enum": ["pe", "elf", "macho"],
+      "description": "Binary format of the original executable. Determines which loader the stub uses for in-memory execution."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when the metadata was created (i.e. when the binary was protected)."
+    },
+    "hardwareFingerprint": {
+      "type": "string",
+      "description": "Optional hardware fingerprint for machine-bound licensing. Derived from hardware identifiers (CPU ID, disk serial, etc.). When present, the stub verifies the current machine matches before decryption."
+    },
+    "signature": {
+      "type": "object",
+      "description": "Ed25519 developer signature over the JCS-canonicalized (RFC 8785) metadata, with the signature field itself excluded before signing. Proves the metadata was produced by the holder of the corresponding private key.",
+      "required": ["algorithm", "publicKey", "signature", "signedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "ed25519",
+          "description": "Signing algorithm. Must be \"ed25519\"."
+        },
+        "publicKey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Hex-encoded Ed25519 public key (32 bytes = 64 hex chars). This is the developer's signing identity."
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{128}$",
+          "description": "Hex-encoded Ed25519 signature (64 bytes = 128 hex chars). Signs the JCS-canonicalized metadata with the signature object removed."
+        },
+        "signedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of when the signature was created. Used alongside key revocation timestamps to determine if a signature was made before a key was compromised."
+        }
+      }
+    },
+    "payments": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Payment options the buyer can choose from. The stub probes providers sequentially (2s timeout each) and uses the first that succeeds. At least one payment method is required.",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/paymentX402" },
+          { "$ref": "#/$defs/paymentMpp" }
+        ]
+      }
+    },
+    "identity": {
+      "type": "object",
+      "description": "Identity requirements for the buyer. Reserved for Phase 3+ (World AgentKit proof-of-human, reputation systems). Loaders MUST ignore these fields until identity verification is implemented. Setting requireHuman: true has no effect until AgentKit integration ships.",
+      "additionalProperties": false,
+      "properties": {
+        "requireHuman": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether proof-of-human (e.g. World AgentKit) is required. Reserved for Phase 3+. No effect until implemented."
+        },
+        "minReputation": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Minimum reputation score required. Reserved for Phase 3+. No effect until implemented."
+        }
+      }
+    },
+    "licensing": {
+      "type": "object",
+      "description": "Licensing terms governing how the software may be used after payment.",
+      "required": ["model"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "enum": ["perpetual", "pay-per-run", "subscription"],
+          "default": "perpetual",
+          "description": "Licensing model. \"perpetual\" grants unlimited use after one payment. \"pay-per-run\" charges per execution. \"subscription\" requires periodic renewal."
+        },
+        "maxRuns": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "default": null,
+          "description": "Maximum number of runs allowed. Only meaningful for \"pay-per-run\" model. Null means unlimited."
+        },
+        "validDays": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "default": null,
+          "description": "Number of days the license is valid from first use. Only meaningful for \"subscription\" model. Null means no expiration."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "paymentX402": {
+      "type": "object",
+      "description": "x402 on-chain payment option. Supports EVM chains (Base, Ethereum) and Solana.",
+      "required": ["protocol", "network", "payTo", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "x402",
+          "description": "Payment protocol identifier."
+        },
+        "network": {
+          "type": "string",
+          "enum": [
+            "base",
+            "base-sepolia",
+            "ethereum",
+            "ethereum-sepolia",
+            "solana",
+            "solana-devnet"
+          ],
+          "description": "Blockchain network for payment settlement."
+        },
+        "payTo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Payment destination address. EVM hex address (0x...) or Solana base58 address. This is NOT the developer's signing key -- payment keys are separate for blast-radius isolation."
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Payment amount in the smallest unit of the asset (e.g. wei for ETH, lamports for SOL, or token base units). String to avoid floating-point precision issues."
+        },
+        "asset": {
+          "type": "string",
+          "description": "Token contract address (EVM) or mint address (Solana). Omit for native currency (ETH, SOL)."
+        },
+        "facilitator": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL of the x402 facilitator service that brokers payment and delivers the wrapped decryption key. Optional -- the stub may use a default facilitator."
+        }
+      }
+    },
+    "paymentMpp": {
+      "type": "object",
+      "description": "Stripe Machine Payments Protocol (MPP) payment option.",
+      "required": ["protocol", "stripeProfile", "amount", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "mpp",
+          "description": "Payment protocol identifier."
+        },
+        "stripeProfile": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stripe MPP profile identifier (e.g. \"profile_...\"). Identifies the seller in Stripe's system."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Payment amount in the smallest currency unit (e.g. cents for USD). Integer, not string, per Stripe convention."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$",
+          "description": "ISO 4217 currency code in lowercase (e.g. \"usd\", \"eur\"). Must be 3 lowercase letters."
+        }
+      }
+    }
+  }
+}

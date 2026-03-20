@@ -1,6 +1,6 @@
 # TODOS
 
-Items deferred from CEO Plan Review (2026-03-20).
+Items deferred from CEO Plan Review (2026-03-20) and Eng Review (2026-03-20).
 See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platform.md`
 
 ## P1
@@ -10,6 +10,13 @@ See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platfor
 - **Why:** Zero project context docs exist. Future agents/humans need onboarding.
 - **Effort:** S (CC: ~10 min)
 - **Depends on:** Nothing — can be created immediately
+
+### File Locking for License Cache (Pay-Per-Run)
+- **What:** Add file locking to license cache reads/writes to prevent race conditions on pay-per-run counter
+- **Why:** Two concurrent executions could both read `remainingRuns=1`, both decrement, both execute. Developer gets cheated out of a run. Flagged as critical gap in Eng Review failure mode analysis.
+- **Effort:** S (CC: ~15 min)
+- **Depends on:** Platform trait refactor + license model extension (Phase 2)
+- **Context:** Platform trait should include `lock_license_cache()` method. Each platform implements with native locking (flock on Unix, LockFile on Windows). Atomic read-decrement-write under lock.
 
 ## P2
 
