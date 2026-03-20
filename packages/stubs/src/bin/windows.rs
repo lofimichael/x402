@@ -19,7 +19,7 @@ fn main() {
 
 #[cfg(target_os = "windows")]
 fn windows_main() {
-    use x402_stub::{run, StubError};
+    use x402_stub::run;
 
     // Set up panic handler for cleaner error messages
     std::panic::set_hook(Box::new(|panic_info| {

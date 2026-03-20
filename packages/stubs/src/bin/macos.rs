@@ -18,7 +18,7 @@ fn main() {
 
 #[cfg(target_os = "macos")]
 fn macos_main() {
-    use x402_stub::{run, StubError};
+    use x402_stub::run;
 
     // Set up panic handler
     std::panic::set_hook(Box::new(|panic_info| {

@@ -59,6 +59,7 @@ struct HashVector {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CryptoVectors {
+    #[allow(dead_code)]
     description: String,
     version: String,
     key_derivation: Vec<KeyDerivationVector>,
