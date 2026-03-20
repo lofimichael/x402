@@ -59,6 +59,7 @@ struct HashVector {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CryptoVectors {
+    #[allow(dead_code)]
     description: String,
     version: String,
     key_derivation: Vec<KeyDerivationVector>,
@@ -83,13 +84,15 @@ mod crypto_impl {
     use sha2::Sha256;
 
     const KEY_SIZE: usize = 32;
-    const HKDF_INFO: &[u8] = b"x402-protect-v1";
+    const HKDF_INFO: &[u8] = b"x402-sign-v1";
     const HKDF_SALT_PREFIX: &[u8] = b"x402-salt-";
     const CACHE_HKDF_INFO: &[u8] = b"x402-cache-v1";
     const CACHE_SALT_PREFIX: &[u8] = b"x402-cache-";
 
     pub fn derive_decryption_key(transaction_hash: &str, file_hash: &str) -> [u8; KEY_SIZE] {
-        let tx_hash = transaction_hash.strip_prefix("0x").unwrap_or(transaction_hash);
+        let tx_hash = transaction_hash
+            .strip_prefix("0x")
+            .unwrap_or(transaction_hash);
         let ikm = hex::decode(tx_hash).expect("Invalid transaction hash");
 
         let mut salt = Vec::with_capacity(HKDF_SALT_PREFIX.len() + file_hash.len());

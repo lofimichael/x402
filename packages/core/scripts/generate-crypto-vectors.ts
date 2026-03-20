@@ -168,7 +168,7 @@ const encryptionVectors: EncryptionVector[] = [];
   const plaintext = new Uint8Array(1024).fill(0xAB);
   const key = hexToBytes("ff".repeat(32));
   const nonce = hexToBytes("123456789abcdef012345678");
-  const aad = new TextEncoder().encode("x402-protect-metadata");
+  const aad = new TextEncoder().encode("x402-sign-metadata");
   const ciphertext = encrypt(plaintext, key, nonce, aad);
 
   encryptionVectors.push({

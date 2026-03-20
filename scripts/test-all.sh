@@ -2,7 +2,7 @@
 set -e
 
 echo "╔══════════════════════════════════════════════╗"
-echo "║       x402-protect Full Test Suite           ║"
+echo "║       x402-sign Full Test Suite           ║"
 echo "╚══════════════════════════════════════════════╝"
 
 cd "$(dirname "$0")/.."
@@ -18,11 +18,11 @@ cd ../..
 
 echo ""
 echo "🧪 Phase 3: Running Core tests..."
-npm run test --workspace=@x402-protect/core
+npm run test --workspace=@x402-sign/core
 
 echo ""
 echo "🔧 Phase 4: Running CLI tests..."
-npm run test --workspace=@x402-protect/cli
+npm run test --workspace=@x402-sign/cli
 
 echo ""
 echo "⚙️ Phase 5: Running Rust tests..."

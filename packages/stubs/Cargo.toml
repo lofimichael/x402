@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "x402 payment verification loader stub for protected executables"
 license = "MIT"
-authors = ["x402-protect"]
+authors = ["x402-sign"]
 
 [lib]
 name = "x402_stub"
@@ -60,11 +60,13 @@ windows = { version = "0.52", features = [
     "Win32_System_LibraryLoader",
     "Win32_Security",
     "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Diagnostics_Debug",
 ]}
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-nix = { version = "0.27", features = ["mman", "fs"] }
+nix = { version = "0.27", features = ["mman", "fs", "process"] }
 
 [profile.release]
 opt-level = "z"      # Optimize for size

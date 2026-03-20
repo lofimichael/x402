@@ -34,9 +34,7 @@ pub fn execute_in_memory(payload: &[u8], metadata: &ProtectionMetadata) -> StubR
 
 #[cfg(target_os = "windows")]
 fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubResult<()> {
-    use windows::Win32::Foundation::*;
     use windows::Win32::System::Memory::*;
-    use windows::Win32::System::Threading::*;
 
     unsafe {
         // Parse PE headers
@@ -73,7 +71,9 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
         };
 
         if base_addr.is_null() {
-            return Err(StubError::ExecutionError("Failed to allocate memory".into()));
+            return Err(StubError::ExecutionError(
+                "Failed to allocate memory".into(),
+            ));
         }
 
         // Copy headers
@@ -82,8 +82,7 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
 
         // Copy sections
         let section_count = (*nt_headers).FileHeader.NumberOfSections as usize;
-        let sections_base = (nt_headers as *const u8)
-            .add(std::mem::size_of::<IMAGE_NT_HEADERS64>())
+        let sections_base = (nt_headers as *const u8).add(std::mem::size_of::<IMAGE_NT_HEADERS64>())
             as *const IMAGE_SECTION_HEADER;
 
         for i in 0..section_count {
@@ -117,7 +116,7 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
         let result = entry_fn();
 
         // Cleanup
-        VirtualFree(base_addr, 0, MEM_RELEASE);
+        let _ = VirtualFree(base_addr, 0, MEM_RELEASE);
 
         if result == 0 {
             Ok(())
@@ -136,21 +135,27 @@ unsafe fn process_relocations(
     nt_headers: *const IMAGE_NT_HEADERS64,
     delta: isize,
 ) -> StubResult<()> {
-    use windows::Win32::System::SystemServices::*;
+    use windows::Win32::System::Diagnostics::Debug::IMAGE_DIRECTORY_ENTRY_BASERELOC;
 
-    let reloc_dir = &(*nt_headers).OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC.0 as usize];
+    let reloc_dir =
+        &(*nt_headers).OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC.0 as usize];
 
     if reloc_dir.VirtualAddress == 0 || reloc_dir.Size == 0 {
         return Ok(());
     }
 
-    let mut reloc_block = (base as usize + reloc_dir.VirtualAddress as usize) as *const IMAGE_BASE_RELOCATION;
-    let reloc_end = (reloc_block as usize + reloc_dir.Size as usize) as *const IMAGE_BASE_RELOCATION;
+    let mut reloc_block =
+        (base as usize + reloc_dir.VirtualAddress as usize) as *const IMAGE_BASE_RELOCATION;
+    let reloc_end =
+        (reloc_block as usize + reloc_dir.Size as usize) as *const IMAGE_BASE_RELOCATION;
 
     while (reloc_block as usize) < (reloc_end as usize) && (*reloc_block).SizeOfBlock > 0 {
         let page_base = base as usize + (*reloc_block).VirtualAddress as usize;
-        let entry_count = ((*reloc_block).SizeOfBlock as usize - std::mem::size_of::<IMAGE_BASE_RELOCATION>()) / 2;
-        let entries = (reloc_block as *const u8).add(std::mem::size_of::<IMAGE_BASE_RELOCATION>()) as *const u16;
+        let entry_count = ((*reloc_block).SizeOfBlock as usize
+            - std::mem::size_of::<IMAGE_BASE_RELOCATION>())
+            / 2;
+        let entries = (reloc_block as *const u8).add(std::mem::size_of::<IMAGE_BASE_RELOCATION>())
+            as *const u16;
 
         for i in 0..entry_count {
             let entry = *entries.add(i);
@@ -161,7 +166,7 @@ unsafe fn process_relocations(
                 3 => {
                     // IMAGE_REL_BASED_HIGHLOW (32-bit)
                     let addr = (page_base + offset) as *mut u32;
-                    *addr = (*addr as isize + delta as isize) as u32;
+                    *addr = (*addr as isize + delta) as u32;
                 }
                 10 => {
                     // IMAGE_REL_BASED_DIR64 (64-bit)
@@ -173,7 +178,8 @@ unsafe fn process_relocations(
             }
         }
 
-        reloc_block = (reloc_block as usize + (*reloc_block).SizeOfBlock as usize) as *const IMAGE_BASE_RELOCATION;
+        reloc_block = (reloc_block as usize + (*reloc_block).SizeOfBlock as usize)
+            as *const IMAGE_BASE_RELOCATION;
     }
 
     Ok(())
@@ -192,7 +198,8 @@ unsafe fn process_imports(
         return Ok(());
     }
 
-    let mut import_desc = (base as usize + import_dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
+    let mut import_desc =
+        (base as usize + import_dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
 
     while (*import_desc).Name != 0 {
         let dll_name = (base as usize + (*import_desc).Name as usize) as *const i8;
@@ -228,7 +235,7 @@ unsafe fn process_imports(
             };
 
             if let Some(addr) = proc_addr {
-                *iat = addr as u64;
+                *iat = addr as usize as u64;
             }
 
             thunk = thunk.add(1);
@@ -241,7 +248,9 @@ unsafe fn process_imports(
     Ok(())
 }
 
+// PE struct field names match the Windows SDK spec (PascalCase)
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_DOS_HEADER {
     e_magic: u16,
@@ -266,6 +275,7 @@ struct IMAGE_DOS_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_NT_HEADERS64 {
     Signature: u32,
@@ -274,6 +284,7 @@ struct IMAGE_NT_HEADERS64 {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_FILE_HEADER {
     Machine: u16,
@@ -286,6 +297,7 @@ struct IMAGE_FILE_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_OPTIONAL_HEADER64 {
     Magic: u16,
@@ -321,6 +333,7 @@ struct IMAGE_OPTIONAL_HEADER64 {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_DATA_DIRECTORY {
     VirtualAddress: u32,
@@ -328,6 +341,7 @@ struct IMAGE_DATA_DIRECTORY {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_SECTION_HEADER {
     Name: [u8; 8],
@@ -343,6 +357,7 @@ struct IMAGE_SECTION_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_BASE_RELOCATION {
     VirtualAddress: u32,
@@ -350,6 +365,7 @@ struct IMAGE_BASE_RELOCATION {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_IMPORT_DESCRIPTOR {
     Anonymous: IMAGE_IMPORT_DESCRIPTOR_UNION,
@@ -360,6 +376,7 @@ struct IMAGE_IMPORT_DESCRIPTOR {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 union IMAGE_IMPORT_DESCRIPTOR_UNION {
     Characteristics: u32,
@@ -367,6 +384,7 @@ union IMAGE_IMPORT_DESCRIPTOR_UNION {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_IMPORT_BY_NAME {
     Hint: u16,
@@ -398,9 +416,7 @@ fn execute_elf_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> Stub
     }
 
     // Execute from memfd
-    let args: Vec<CString> = std::env::args()
-        .map(|a| CString::new(a).unwrap())
-        .collect();
+    let args: Vec<CString> = std::env::args().map(|a| CString::new(a).unwrap()).collect();
     let env: Vec<CString> = std::env::vars()
         .map(|(k, v)| CString::new(format!("{}={}", k, v)).unwrap())
         .collect();

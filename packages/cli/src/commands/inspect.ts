@@ -1,12 +1,12 @@
 /**
  * Inspect Command
  *
- * Displays protection metadata from an x402-protected binary.
+ * Displays protection metadata from an x402-signed binary.
  */
 
 import * as fs from "fs/promises";
-import type { ProtectionMetadata } from "@x402-protect/core";
-import { X402_MAGIC, PROTECTION_VERSION } from "@x402-protect/core";
+import type { ProtectionMetadata } from "@x402-sign/core";
+import { X402_MAGIC, PROTECTION_VERSION } from "@x402-sign/core";
 import {
   parseExecutable,
   detectFormat,
@@ -28,7 +28,7 @@ export interface InspectionResult {
 }
 
 /**
- * Inspect a file to determine if it's x402-protected
+ * Inspect a file to determine if it's x402-signed
  */
 export async function inspectFile(filePath: string): Promise<InspectionResult> {
   try {

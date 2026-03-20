@@ -130,7 +130,9 @@ impl X402Client {
 
         if !verify_response.valid {
             return Err(StubError::PaymentFailed(
-                verify_response.error.unwrap_or_else(|| "Invalid payment".into()),
+                verify_response
+                    .error
+                    .unwrap_or_else(|| "Invalid payment".into()),
             ));
         }
 

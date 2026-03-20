@@ -1,5 +1,5 @@
 /**
- * x402-protect Core Types
+ * x402-sign Core Types
  *
  * Types for x402 payment protocol and executable protection metadata.
  */
@@ -156,7 +156,7 @@ export type ExecutableFormat = "pe" | "elf" | "macho";
 /** Protection metadata version */
 export const PROTECTION_VERSION = 1 as const;
 
-/** Magic bytes to identify x402-protected files */
+/** Magic bytes to identify x402-signed files */
 export const X402_MAGIC = new Uint8Array([0x78, 0x34, 0x30, 0x32]); // "x402"
 
 /**

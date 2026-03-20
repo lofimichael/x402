@@ -16,7 +16,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { protectExecutable } from "../../src/commands/protect.js";
 import { inspectFile } from "../../src/commands/inspect.js";
-import type { ProtectConfig, HexString } from "@x402-protect/core";
+import type { ProtectConfig, HexString } from "@x402-sign/core";
 
 // =============================================================================
 // Test Configuration

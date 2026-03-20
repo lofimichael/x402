@@ -1,6 +1,6 @@
 //! Windows PE Stub Entry Point
 //!
-//! This is the entry point for x402-protected Windows executables.
+//! This is the entry point for x402-signed Windows executables.
 //! When compiled, this becomes the loader stub that is prepended to protected PE files.
 
 fn main() {
@@ -19,7 +19,7 @@ fn main() {
 
 #[cfg(target_os = "windows")]
 fn windows_main() {
-    use x402_stub::{run, StubError};
+    use x402_stub::run;
 
     // Set up panic handler for cleaner error messages
     std::panic::set_hook(Box::new(|panic_info| {
@@ -77,7 +77,7 @@ fn handle_error(error: x402_stub::StubError) {
         }
         StubError::InvalidMetadata(msg) => {
             eprintln!("   Invalid file: {}", msg);
-            eprintln!("\n   This file does not appear to be a valid x402-protected executable.");
+            eprintln!("\n   This file does not appear to be a valid x402-signed executable.");
         }
         StubError::ExecutionError(msg) => {
             eprintln!("   Execution error: {}", msg);

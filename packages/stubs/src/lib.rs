@@ -1,6 +1,6 @@
 //! x402 Loader Stub
 //!
-//! This library provides the core functionality for x402-protected executables.
+//! This library provides the core functionality for x402-signed executables.
 //! It handles:
 //! - Reading embedded protection metadata
 //! - Checking and caching licenses
@@ -21,7 +21,7 @@ pub mod x402;
 pub use error::StubError;
 use metadata::ProtectionMetadata;
 
-/// Magic bytes to identify x402-protected files
+/// Magic bytes to identify x402-signed files
 pub const X402_MAGIC: [u8; 4] = [0x78, 0x34, 0x30, 0x32]; // "x402"
 
 /// Result type for stub operations
@@ -65,11 +65,7 @@ pub fn run() -> StubResult<()> {
 }
 
 /// Decrypt and execute the protected payload
-fn execute_payload(
-    exe_data: &[u8],
-    metadata: &ProtectionMetadata,
-    key: &[u8],
-) -> StubResult<()> {
+fn execute_payload(exe_data: &[u8], metadata: &ProtectionMetadata, key: &[u8]) -> StubResult<()> {
     // Extract encrypted payload
     let payload_start = metadata.encrypted_payload_offset;
     let payload_end = payload_start + metadata.encrypted_payload_size;
@@ -87,7 +83,7 @@ fn execute_payload(
 
     // Verify hash matches original
     let hash = crypto::sha256(&decrypted);
-    let hash_hex = hex::encode(&hash);
+    let hash_hex = hex::encode(hash);
 
     if hash_hex != metadata.original_hash {
         return Err(StubError::DecryptionFailed(

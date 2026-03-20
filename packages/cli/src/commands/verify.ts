@@ -1,16 +1,16 @@
 /**
  * Verify Command
  *
- * Verifies payment status for an x402-protected binary.
+ * Verifies payment status for an x402-signed binary.
  */
 
 import * as fs from "fs/promises";
-import type { CachedLicense, ProtectionMetadata } from "@x402-protect/core";
+import type { CachedLicense, ProtectionMetadata } from "@x402-sign/core";
 import {
   getCachedLicense,
   isLicenseValid,
   checkLicense,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 import { inspectFile } from "./inspect.js";
 
 // =============================================================================
@@ -37,7 +37,7 @@ export async function verifyLicense(filePath: string): Promise<VerifyResult> {
       return {
         hasLicense: false,
         isValid: false,
-        error: "File is not x402-protected",
+        error: "File is not x402-signed",
       };
     }
 

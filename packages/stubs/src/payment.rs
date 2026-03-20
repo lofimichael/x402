@@ -24,7 +24,7 @@ pub fn acquire_payment(metadata: &ProtectionMetadata) -> StubResult<Vec<u8>> {
     println!("{}", format_requirements(metadata));
 
     // Determine payment method based on environment
-    let payment_result = if std::env::var("X402_PAYMENT_PAYLOAD").is_ok() {
+    if std::env::var("X402_PAYMENT_PAYLOAD").is_ok() {
         // Payment payload provided via environment (for automated/testing)
         acquire_from_env(metadata)
     } else if can_open_browser() {
@@ -33,9 +33,7 @@ pub fn acquire_payment(metadata: &ProtectionMetadata) -> StubResult<Vec<u8>> {
     } else {
         // Manual entry fallback
         acquire_manual(metadata)
-    };
-
-    payment_result
+    }
 }
 
 /// Check if we can open a browser
@@ -160,7 +158,9 @@ fn open_url(url: &str) -> StubResult<()> {
 /// Read payment proof from stdin
 fn read_payment_proof() -> StubResult<String> {
     print!("Payment proof: ");
-    io::stdout().flush().map_err(|e| StubError::Io(e.to_string()))?;
+    io::stdout()
+        .flush()
+        .map_err(|e| StubError::Io(e.to_string()))?;
 
     let mut input = String::new();
     io::stdin()
