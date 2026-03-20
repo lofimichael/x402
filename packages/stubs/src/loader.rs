@@ -34,7 +34,6 @@ pub fn execute_in_memory(payload: &[u8], metadata: &ProtectionMetadata) -> StubR
 
 #[cfg(target_os = "windows")]
 fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubResult<()> {
-    use windows::Win32::System::Diagnostics::Debug::*;
     use windows::Win32::System::Memory::*;
 
     unsafe {
@@ -136,7 +135,7 @@ unsafe fn process_relocations(
     nt_headers: *const IMAGE_NT_HEADERS64,
     delta: isize,
 ) -> StubResult<()> {
-    use windows::Win32::System::Diagnostics::Debug::*;
+    use windows::Win32::System::Diagnostics::Debug::IMAGE_DIRECTORY_ENTRY_BASERELOC;
 
     let reloc_dir =
         &(*nt_headers).OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC.0 as usize];
