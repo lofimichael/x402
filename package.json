@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces",
+    "build": "npm run build --workspace=@x402-protect/core && npm run build --workspace=@x402-protect/cli",
     "build:rust": "cd packages/stubs && cargo build --release",
     "build:all": "npm run build && npm run build:rust",
     "typecheck": "npm run typecheck --workspaces",
