@@ -116,7 +116,7 @@ fn execute_pe_in_memory(payload: &[u8], _metadata: &ProtectionMetadata) -> StubR
         let result = entry_fn();
 
         // Cleanup
-        VirtualFree(base_addr, 0, MEM_RELEASE);
+        let _ = VirtualFree(base_addr, 0, MEM_RELEASE);
 
         if result == 0 {
             Ok(())
@@ -166,7 +166,7 @@ unsafe fn process_relocations(
                 3 => {
                     // IMAGE_REL_BASED_HIGHLOW (32-bit)
                     let addr = (page_base + offset) as *mut u32;
-                    *addr = (*addr as isize + delta as isize) as u32;
+                    *addr = (*addr as isize + delta) as u32;
                 }
                 10 => {
                     // IMAGE_REL_BASED_DIR64 (64-bit)
@@ -235,7 +235,7 @@ unsafe fn process_imports(
             };
 
             if let Some(addr) = proc_addr {
-                *iat = addr as u64;
+                *iat = addr as usize as u64;
             }
 
             thunk = thunk.add(1);
