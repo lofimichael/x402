@@ -248,7 +248,9 @@ unsafe fn process_imports(
     Ok(())
 }
 
+// PE struct field names match the Windows SDK spec (PascalCase)
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_DOS_HEADER {
     e_magic: u16,
@@ -273,6 +275,7 @@ struct IMAGE_DOS_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_NT_HEADERS64 {
     Signature: u32,
@@ -281,6 +284,7 @@ struct IMAGE_NT_HEADERS64 {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_FILE_HEADER {
     Machine: u16,
@@ -293,6 +297,7 @@ struct IMAGE_FILE_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_OPTIONAL_HEADER64 {
     Magic: u16,
@@ -328,6 +333,7 @@ struct IMAGE_OPTIONAL_HEADER64 {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_DATA_DIRECTORY {
     VirtualAddress: u32,
@@ -335,6 +341,7 @@ struct IMAGE_DATA_DIRECTORY {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_SECTION_HEADER {
     Name: [u8; 8],
@@ -350,6 +357,7 @@ struct IMAGE_SECTION_HEADER {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_BASE_RELOCATION {
     VirtualAddress: u32,
@@ -357,6 +365,7 @@ struct IMAGE_BASE_RELOCATION {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_IMPORT_DESCRIPTOR {
     Anonymous: IMAGE_IMPORT_DESCRIPTOR_UNION,
@@ -367,6 +376,7 @@ struct IMAGE_IMPORT_DESCRIPTOR {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 union IMAGE_IMPORT_DESCRIPTOR_UNION {
     Characteristics: u32,
@@ -374,6 +384,7 @@ union IMAGE_IMPORT_DESCRIPTOR_UNION {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 #[repr(C)]
 struct IMAGE_IMPORT_BY_NAME {
     Hint: u16,
