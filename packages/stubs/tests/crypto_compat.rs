@@ -84,7 +84,7 @@ mod crypto_impl {
     use sha2::Sha256;
 
     const KEY_SIZE: usize = 32;
-    const HKDF_INFO: &[u8] = b"x402-protect-v1";
+    const HKDF_INFO: &[u8] = b"x402-sign-v1";
     const HKDF_SALT_PREFIX: &[u8] = b"x402-salt-";
     const CACHE_HKDF_INFO: &[u8] = b"x402-cache-v1";
     const CACHE_SALT_PREFIX: &[u8] = b"x402-cache-";

@@ -1,8 +1,8 @@
-# x402-protect
+# x402-sign
 
 > Transform any executable into a payment-protected binary using x402 micropayments.
 
-**x402-protect** embeds blockchain payment verification into executables. Protected files refuse to run until the user pays, with the payment verified on-chain. Zero protocol fees, $0.001 minimum, 2-second settlement.
+**x402-sign** embeds blockchain payment verification into executables. Protected files refuse to run until the user pays, with the payment verified on-chain. Zero protocol fees, $0.001 minimum, 2-second settlement.
 
 ## How It Works
 
@@ -26,25 +26,25 @@
 
 ```bash
 # Install
-npm install -g @x402-protect/cli
+npm install -g @x402-sign/cli
 
 # Protect an executable
-x402-protect protect \
+x402-sign protect \
   --input myapp.exe \
   --pay-to 0x1234567890abcdef1234567890abcdef12345678 \
   --price 9.99 \
   --network base
 
 # Inspect a protected file
-x402-protect inspect myapp-protected.exe
+x402-sign inspect myapp-protected.exe
 
 # Check license status
-x402-protect verify myapp-protected.exe
+x402-sign verify myapp-protected.exe
 ```
 
-## Why x402-protect?
+## Why x402-sign?
 
-| Feature | x402-protect | Traditional DRM |
+| Feature | x402-sign | Traditional DRM |
 |---------|--------------|-----------------|
 | **License Server** | None (blockchain) | Required |
 | **Protocol Fees** | 0% | 2-3% + fixed |
@@ -69,7 +69,7 @@ See [Copy Protection Deep Dive](docs/copy-protection.md) for details.
 ## Architecture
 
 ```
-x402-protect/
+x402-sign/
 ├── packages/
 │   ├── core/           # Types, x402 client, crypto
 │   ├── cli/            # Command-line tool
@@ -96,8 +96,8 @@ x402-protect/
 
 ```bash
 # Clone
-git clone https://github.com/michael/x402-protect
-cd x402-protect
+git clone https://github.com/michael/x402-sign
+cd x402-sign
 
 # Install dependencies
 npm install

@@ -4,7 +4,7 @@
  * Unified interface for parsing PE, ELF, and Mach-O executables.
  */
 
-import type { ParsedExecutable, Result, ExecutableFormat } from "@x402-protect/core";
+import type { ParsedExecutable, Result, ExecutableFormat } from "@x402-sign/core";
 import { parsePE, isPE } from "./pe.js";
 import { parseELF, isELF } from "./elf.js";
 import { parseMachO, isMachO, isFatMachO } from "./macho.js";
@@ -81,6 +81,8 @@ export function getExtension(format: ExecutableFormat): string {
       return "";
     case "macho":
       return "";
+    default:
+      throw new Error(`Unknown executable format: ${format satisfies never}`);
   }
 }
 
@@ -95,6 +97,8 @@ export function getPlatform(format: ExecutableFormat): string {
       return "Linux/Unix";
     case "macho":
       return "macOS";
+    default:
+      throw new Error(`Unknown executable format: ${format satisfies never}`);
   }
 }
 

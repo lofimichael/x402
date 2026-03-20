@@ -10,7 +10,7 @@ import type {
   ExecutableSection,
   PEData,
   Result,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 
 // =============================================================================
 // PE Constants

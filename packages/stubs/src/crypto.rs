@@ -18,7 +18,7 @@ pub const KEY_SIZE: usize = 32;
 pub const NONCE_SIZE: usize = 12;
 
 /// HKDF info string
-const HKDF_INFO: &[u8] = b"x402-protect-v1";
+const HKDF_INFO: &[u8] = b"x402-sign-v1";
 
 /// HKDF salt prefix
 const HKDF_SALT_PREFIX: &[u8] = b"x402-salt-";

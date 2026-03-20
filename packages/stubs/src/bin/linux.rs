@@ -1,6 +1,6 @@
 //! Linux ELF Stub Entry Point
 //!
-//! This is the entry point for x402-protected Linux executables.
+//! This is the entry point for x402-signed Linux executables.
 
 fn main() {
     #[cfg(target_os = "linux")]
@@ -74,7 +74,7 @@ fn handle_error(error: x402_stub::StubError) {
         }
         StubError::InvalidMetadata(msg) => {
             eprintln!("   Invalid file: {}", msg);
-            eprintln!("\n   This file does not appear to be a valid x402-protected executable.");
+            eprintln!("\n   This file does not appear to be a valid x402-signed executable.");
         }
         StubError::ExecutionError(msg) => {
             eprintln!("   Execution error: {}", msg);

@@ -1,5 +1,5 @@
 {
-  "name": "x402-protect",
+  "name": "x402-sign",
   "version": "0.1.0",
   "description": "x402 payment-gated executable protection - transform any binary into a self-protecting file",
   "private": true,
@@ -7,13 +7,13 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace=@x402-protect/core && npm run build --workspace=@x402-protect/cli",
+    "build": "npm run build --workspace=@x402-sign/core && npm run build --workspace=@x402-sign/cli",
     "build:rust": "cd packages/stubs && cargo build --release",
     "build:all": "npm run build && npm run build:rust",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
-    "test:core": "npm run test --workspace=@x402-protect/core",
-    "test:cli": "npm run test --workspace=@x402-protect/cli",
+    "test:core": "npm run test --workspace=@x402-sign/core",
+    "test:cli": "npm run test --workspace=@x402-sign/cli",
     "test:rust": "cd packages/stubs && cargo test",
     "test:coverage": "npm run test:coverage --workspaces",
     "test:all": "echo '📦 Phase 1: Build TypeScript...' && npm run build && echo '🦀 Phase 2: Build Rust...' && npm run build:rust && echo '🧪 Phase 3: Core Tests...' && npm run test:core && echo '🔧 Phase 4: CLI Tests...' && npm run test:cli && echo '⚙️ Phase 5: Rust Tests...' && npm run test:rust && echo '✅ All tests passed!'",
@@ -22,7 +22,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/michael/x402-protect"
+    "url": "https://github.com/michael/x402-sign"
   },
   "keywords": [
     "x402",

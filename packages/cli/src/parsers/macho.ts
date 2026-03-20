@@ -9,7 +9,7 @@ import type {
   ExecutableSection,
   MachOData,
   Result,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 
 // =============================================================================
 // Mach-O Constants

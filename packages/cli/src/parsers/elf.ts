@@ -9,7 +9,7 @@ import type {
   ExecutableSection,
   ELFData,
   Result,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 
 // =============================================================================
 // ELF Constants

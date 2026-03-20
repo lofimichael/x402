@@ -1,7 +1,7 @@
 {
-  "name": "@x402-protect/core",
+  "name": "@x402-sign/core",
   "version": "0.1.0",
-  "description": "Core types, x402 client, and crypto modules for x402-protect",
+  "description": "Core types, x402 client, and crypto modules for x402-sign",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

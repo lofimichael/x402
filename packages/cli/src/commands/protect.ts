@@ -1,7 +1,7 @@
 /**
  * Protect Command
  *
- * Transforms an executable into an x402-protected binary.
+ * Transforms an executable into an x402-signed binary.
  */
 
 import * as fs from "fs/promises";
@@ -12,7 +12,7 @@ import type {
   ProtectionMetadata,
   PaymentRequirements,
   HexString,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 import {
   PROTECTION_VERSION,
   X402_MAGIC,
@@ -23,7 +23,7 @@ import {
   generateResourceId,
   generateRandomBytes,
   bytesToHex,
-} from "@x402-protect/core";
+} from "@x402-sign/core";
 import {
   parseExecutable,
   detectFormat,
@@ -182,7 +182,7 @@ function buildPaymentRequirements(
  * The Rust stub will be integrated later.
  */
 function buildProtectedExecutable(
-  parsed: import("@x402-protect/core").ParsedExecutable,
+  parsed: import("@x402-sign/core").ParsedExecutable,
   encryptedPayload: Uint8Array,
   metadata: ProtectionMetadata,
   protectionKey: Uint8Array

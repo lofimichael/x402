@@ -1,7 +1,7 @@
 /**
- * @x402-protect/core
+ * @x402-sign/core
  *
- * Core types, x402 client, and crypto modules for x402-protect.
+ * Core types, x402 client, and crypto modules for x402-sign.
  */
 
 // Types

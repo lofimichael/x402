@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * x402-protect CLI
+ * x402-sign CLI
  *
  * Transform executables into x402 payment-protected binaries.
  *
  * Usage:
- *   x402-protect protect --input app.exe --pay-to 0x... --price 9.99 --network base
- *   x402-protect inspect app-protected.exe
- *   x402-protect verify app-protected.exe
+ *   x402-sign protect --input app.exe --pay-to 0x... --price 9.99 --network base
+ *   x402-sign inspect app-protected.exe
+ *   x402-sign verify app-protected.exe
  */
 
 import { Command } from "commander";
@@ -22,7 +22,7 @@ import { executeVerify, type VerifyOptions } from "./commands/verify.js";
 const program = new Command();
 
 program
-  .name("x402-protect")
+  .name("x402-sign")
   .description("Transform executables into x402 payment-protected binaries")
   .version("0.1.0");
 
@@ -113,11 +113,11 @@ program
 
 program
   .command("info")
-  .description("Display information about x402-protect")
+  .description("Display information about x402-sign")
   .action(() => {
     console.log(`
 ╔═══════════════════════════════════════════════════════════════════╗
-║                         x402-protect                               ║
+║                         x402-sign                               ║
 ║                                                                    ║
 ║   Transform any executable into a payment-protected binary.       ║
 ║   Uses HTTP 402 + blockchain for instant, trustless licensing.    ║
@@ -125,7 +125,7 @@ program
 
 📋 How It Works:
 
-  1. PROTECT: Encrypt your executable with x402-protect
+  1. PROTECT: Encrypt your executable with x402-sign
   2. DISTRIBUTE: Share via any channel (even torrents!)
   3. PAYMENT: Users pay via blockchain to unlock
   4. EXECUTE: App runs after payment verification
@@ -153,17 +153,17 @@ program
 🚀 Quick Start:
 
   # Protect an executable
-  x402-protect protect \\
+  x402-sign protect \\
     --input myapp.exe \\
     --pay-to 0x1234567890abcdef1234567890abcdef12345678 \\
     --price 9.99 \\
     --network base
 
   # Inspect a protected file
-  x402-protect inspect myapp-protected.exe
+  x402-sign inspect myapp-protected.exe
 
   # Check license status
-  x402-protect verify myapp-protected.exe
+  x402-sign verify myapp-protected.exe
 `);
   });
 

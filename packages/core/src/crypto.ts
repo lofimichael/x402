@@ -1,5 +1,5 @@
 /**
- * x402-protect Cryptographic Utilities
+ * x402-sign Cryptographic Utilities
  *
  * Handles encryption, decryption, key derivation, and hashing
  * for executable protection.
@@ -26,7 +26,7 @@ const NONCE_SIZE = 12;
 const TAG_SIZE = 16;
 
 /** HKDF info string for protection keys */
-const HKDF_INFO = "x402-protect-v1";
+const HKDF_INFO = "x402-sign-v1";
 
 /** HKDF salt prefix */
 const HKDF_SALT_PREFIX = "x402-salt-";

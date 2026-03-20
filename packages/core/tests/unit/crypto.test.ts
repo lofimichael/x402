@@ -579,6 +579,6 @@ describe("CRYPTO_CONSTANTS", () => {
   });
 
   it("has HKDF info string", () => {
-    expect(CRYPTO_CONSTANTS.HKDF_INFO).toBe("x402-protect-v1");
+    expect(CRYPTO_CONSTANTS.HKDF_INFO).toBe("x402-sign-v1");
   });
 });

@@ -1,6 +1,6 @@
 //! x402 Loader Stub
 //!
-//! This library provides the core functionality for x402-protected executables.
+//! This library provides the core functionality for x402-signed executables.
 //! It handles:
 //! - Reading embedded protection metadata
 //! - Checking and caching licenses
@@ -21,7 +21,7 @@ pub mod x402;
 pub use error::StubError;
 use metadata::ProtectionMetadata;
 
-/// Magic bytes to identify x402-protected files
+/// Magic bytes to identify x402-signed files
 pub const X402_MAGIC: [u8; 4] = [0x78, 0x34, 0x30, 0x32]; // "x402"
 
 /// Result type for stub operations

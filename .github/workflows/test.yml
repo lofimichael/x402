@@ -44,12 +44,12 @@ jobs:
         run: npm run typecheck --if-present
 
       - name: Run tests (core)
-        run: npm run test --workspace=@x402-protect/core -- --coverage
+        run: npm run test --workspace=@x402-sign/core -- --coverage
         env:
           CI: true
 
       - name: Run tests (cli)
-        run: npm run test --workspace=@x402-protect/cli -- --coverage
+        run: npm run test --workspace=@x402-sign/cli -- --coverage
         env:
           CI: true
 

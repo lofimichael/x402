@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "x402 payment verification loader stub for protected executables"
 license = "MIT"
-authors = ["x402-protect"]
+authors = ["x402-sign"]
 
 [lib]
 name = "x402_stub"
