@@ -73,7 +73,7 @@ x402-sign/
 ├── packages/
 │   ├── core/           # Types, x402 client, crypto
 │   ├── cli/            # Command-line tool
-│   └── stubs/          # Rust loader stubs (TODO)
+│   └── stubs/          # Rust loader stubs (PE/ELF/Mach-O)
 ├── examples/
 └── docs/
 ```
@@ -141,10 +141,12 @@ Learn more: [x402.org](https://x402.org) | [Coinbase x402](https://github.com/co
 - [x] PE/ELF/Mach-O parsers
 - [x] CLI tool
 - [x] License caching
-- [ ] Rust loader stubs
-- [ ] Anti-debug techniques
-- [ ] GUI application
-- [ ] npm/pip/cargo publish
+- [x] Rust loader stubs (cross-platform)
+- [x] Metadata v2 JSON Schema
+- [ ] Ed25519 developer signing (Phase 1)
+- [ ] Multi-protocol payments — Solana, Stripe MPP (Phase 2)
+- [ ] On-chain developer registry (Phase 3)
+- [ ] MCP tool payment gating (Phase 4)
 
 ## License
 
