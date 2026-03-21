@@ -71,3 +71,21 @@ See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platfor
 
 ### File Locking for License Cache (Pay-Per-Run)
 - **Completed:** v0.1.4.0 (2026-03-21)
+
+### License Enforcement (Pay-Per-Run + Subscription)
+- **Completed:** v0.1.5.0 (2026-03-21)
+
+### Signature Verification in Consumers
+- **Completed:** v0.1.5.0 (2026-03-21)
+
+### Verify Subcommands (license + signature)
+- **Completed:** v0.1.5.0 (2026-03-21)
+
+### keygen --ci (GitHub Actions Workflow)
+- **Completed:** v0.1.5.0 (2026-03-21)
+
+### whoami Command
+- **Completed:** v0.1.5.0 (2026-03-21)
+
+### Schema Validation Tests
+- **Completed:** v0.1.5.0 (2026-03-21)

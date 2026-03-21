@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.5.0] - 2026-03-21
+
+### Added
+- **License enforcement**: pay-per-run decrements `remainingRuns` under file lock, subscription sets `validUntil` from `validDays`, both invalidate correctly when exhausted/expired (TS + Rust)
+- **Signature verification in consumers**: `inspect` verifies and displays signature validity inline; `verify` runs both license + signature checks
+- **Verify subcommands**: `verify license` (cache check), `verify signature` (Ed25519 check), plain `verify` (both)
+- **`keygen --ci`**: masks private key with `::add-mask::` for GitHub Actions, prints setup instructions to stderr, outputs public key to stdout
+- **`whoami` command**: reads key file, derives and displays Ed25519 public key identity
+- **Schema validation tests**: 15 tests validating ProtectionMetadata against `metadata-v2.schema.json` (required fields, types, consts, enums, patterns)
+- 13 new license enforcement tests (subscription expiry, pay-per-run decrement, exhaustion)
+- Rust: `remaining_runs` field on `CachedLicense`, `chrono_lite_add_days` helper, pay-per-run decrement in `check_license`
+
+### Fixed
+- Stale v1 AAD `{"version":1}` in crypto test vector generator — regenerated all vectors
+
 ## [0.1.4.1] - 2026-03-21
 
 ### Fixed
