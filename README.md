@@ -96,7 +96,7 @@ x402-sign/
 
 ```bash
 # Clone
-git clone https://github.com/michael/x402-sign
+git clone https://github.com/lofimichael/x402-sign
 cd x402-sign
 
 # Install dependencies
