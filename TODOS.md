@@ -1,6 +1,6 @@
 # TODOS
 
-Items deferred from CEO Plan Review (2026-03-20) and Eng Review (2026-03-20).
+Items deferred from CEO Plan Review (2026-03-20) and Eng Review (2026-03-21).
 See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platform.md`
 
 ## P1
@@ -61,6 +61,18 @@ See: `~/.gstack/projects/lofimichael-x402/ceo-plans/2026-03-20-x402-sign-platfor
 - **Effort:** M (CC: ~2 hours)
 - **Depends on:** AP2 production SDK availability
 - **Context:** `providers/ap2.ts` in the PaymentProvider abstraction
+
+### Publish GitHub Action to Marketplace
+- **What:** Publish the x402-sign GitHub Action so other repos can `uses: lofimichael/x402@v0.2.0`
+- **Why:** Without publishing, the GitHub Action is just an example in this repo. Other repos can't use it.
+- **Effort:** S (CC: ~15 min)
+- **Depends on:** Signing PR landed + npm published
+
+### GitHub Resolver Response Caching
+- **What:** Add in-memory TTL cache for GitHub keys.json responses during batch verification
+- **Why:** GitHub rate limits are 60/hr unauthenticated. Verifying 10+ files from same developer hits limits.
+- **Effort:** S (CC: ~10 min)
+- **Depends on:** GitHub resolver implemented
 
 ## P3
 
