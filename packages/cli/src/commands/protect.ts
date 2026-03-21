@@ -109,19 +109,31 @@ export async function protectExecutable(
     // Encrypt the original executable
     const { encrypted, nonce } = encryptPayload(buffer, protectionKey, partialMetadata);
 
-    // Complete metadata
+    // Complete metadata (without signature — we need final offset first)
     const metadata: ProtectionMetadata = {
       ...partialMetadata,
       nonce,
       encryptedPayloadSize: encrypted.length,
     };
 
-    // Sign metadata if signing key is provided
+    // Build protected executable to compute the real encryptedPayloadOffset
+    // We build once unsigned to get the offset, then rebuild with signature if needed
+    const unsignedBuffer = buildProtectedExecutable(
+      parsed,
+      encrypted,
+      metadata,
+      protectionKey
+    );
+
+    // Finalize the offset before signing
+    metadata.encryptedPayloadOffset = unsignedBuffer.length - encrypted.length;
+
+    // Sign metadata if signing key is provided (now with correct offset)
     if (config.signingKey) {
       metadata.signature = signMetadata(metadata, config.signingKey);
     }
 
-    // Build protected executable
+    // Rebuild protected executable with final metadata (including signature)
     const protectedBuffer = buildProtectedExecutable(
       parsed,
       encrypted,
@@ -129,11 +141,11 @@ export async function protectExecutable(
       protectionKey
     );
 
+    // Update offset again since signature changes metadata size
+    metadata.encryptedPayloadOffset = protectedBuffer.length - encrypted.length;
+
     // Compute protected file hash
     const protectedHash = computeFileHash(protectedBuffer);
-
-    // Update metadata with actual offset
-    metadata.encryptedPayloadOffset = protectedBuffer.length - encrypted.length;
 
     // Write output file
     await fs.writeFile(config.output, protectedBuffer);
