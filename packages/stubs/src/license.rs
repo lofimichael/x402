@@ -42,6 +42,10 @@ pub struct CachedLicense {
     /// Optional expiration timestamp
     #[serde(skip_serializing_if = "Option::is_none")]
     pub valid_until: Option<String>,
+
+    /// Remaining runs for pay-per-run model
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remaining_runs: Option<u64>,
 }
 
 /// Lock file name
@@ -91,7 +95,7 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
     let license_json = std::fs::read_to_string(&license_path)
         .map_err(|e| StubError::LicenseError(format!("Failed to read license: {}", e)))?;
 
-    let license: CachedLicense = serde_json::from_str(&license_json)
+    let mut license: CachedLicense = serde_json::from_str(&license_json)
         .map_err(|e| StubError::LicenseError(format!("Invalid license format: {}", e)))?;
 
     // Verify file hash matches
@@ -106,6 +110,15 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
         let now = chrono_lite_now();
         if now.as_str() > valid_until.as_str() {
             // License expired - remove it
+            let _ = std::fs::remove_file(&license_path);
+            return Ok(None);
+        }
+    }
+
+    // Check remaining runs for pay-per-run model
+    if let Some(remaining) = license.remaining_runs {
+        if remaining == 0 {
+            // No runs left - remove the license
             let _ = std::fs::remove_file(&license_path);
             return Ok(None);
         }
@@ -132,6 +145,17 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
         ));
     }
 
+    // Decrement remaining runs for pay-per-run licenses (under the existing lock)
+    if let Some(remaining) = license.remaining_runs {
+        if remaining > 0 {
+            license.remaining_runs = Some(remaining - 1);
+            let updated_json = serde_json::to_string_pretty(&license)
+                .map_err(|e| StubError::LicenseError(format!("Failed to serialize license: {}", e)))?;
+            std::fs::write(&license_path, updated_json)
+                .map_err(|e| StubError::LicenseError(format!("Failed to update license: {}", e)))?;
+        }
+    }
+
     Ok(Some(decryption_key))
 }
 
@@ -152,6 +176,21 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
     let cache_key = derive_cache_key(&fingerprint, &metadata.original_hash)?;
     let encrypted_key = encrypt_for_cache(decryption_key, &cache_key)?;
 
+    // Compute validity based on licensing model
+    let valid_until = if metadata.licensing.model == "subscription" {
+        metadata.licensing.valid_days.map(|days| {
+            chrono_lite_add_days(days)
+        })
+    } else {
+        None
+    };
+
+    let remaining_runs = if metadata.licensing.model == "pay-per-run" {
+        metadata.licensing.max_runs
+    } else {
+        None
+    };
+
     // Build license object
     let license = CachedLicense {
         file_hash: metadata.original_hash.clone(),
@@ -159,7 +198,8 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
         encrypted_key: hex::encode(encrypted_key),
         acquired_at: chrono_lite_now().to_string(),
         hardware_fingerprint: fingerprint,
-        valid_until: None,
+        valid_until,
+        remaining_runs,
     };
 
     // Write license file
@@ -194,6 +234,21 @@ pub fn cache_license_with_tx(
     let cache_key = derive_cache_key(&fingerprint, &metadata.original_hash)?;
     let encrypted_key = encrypt_for_cache(decryption_key, &cache_key)?;
 
+    // Compute validity based on licensing model
+    let valid_until = if metadata.licensing.model == "subscription" {
+        metadata.licensing.valid_days.map(|days| {
+            chrono_lite_add_days(days)
+        })
+    } else {
+        None
+    };
+
+    let remaining_runs = if metadata.licensing.model == "pay-per-run" {
+        metadata.licensing.max_runs
+    } else {
+        None
+    };
+
     // Build license object
     let license = CachedLicense {
         file_hash: metadata.original_hash.clone(),
@@ -201,7 +256,8 @@ pub fn cache_license_with_tx(
         encrypted_key: hex::encode(encrypted_key),
         acquired_at: chrono_lite_now().to_string(),
         hardware_fingerprint: fingerprint,
-        valid_until: None,
+        valid_until,
+        remaining_runs,
     };
 
     // Write license file
@@ -274,6 +330,59 @@ fn chrono_lite_now() -> String {
     }
 
     let day = days + 1;
+
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+        year, month, day, hours, minutes, seconds
+    )
+}
+
+/// Compute an ISO 8601 timestamp `days` in the future from now
+fn chrono_lite_add_days(days: u64) -> String {
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    let future = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        + Duration::from_secs(days * 86400);
+
+    let secs = future.as_secs();
+
+    let days_since_epoch = secs / 86400;
+    let time_of_day = secs % 86400;
+
+    let hours = time_of_day / 3600;
+    let minutes = (time_of_day % 3600) / 60;
+    let seconds = time_of_day % 60;
+
+    let mut d = days_since_epoch as i64;
+    let mut year = 1970i32;
+
+    loop {
+        let days_in_year = if is_leap_year(year) { 366 } else { 365 };
+        if d < days_in_year {
+            break;
+        }
+        d -= days_in_year;
+        year += 1;
+    }
+
+    let mut month = 1u32;
+    let days_in_months = if is_leap_year(year) {
+        [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    } else {
+        [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    };
+
+    for &dim in &days_in_months {
+        if d < dim as i64 {
+            break;
+        }
+        d -= dim as i64;
+        month += 1;
+    }
+
+    let day = d + 1;
 
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",

@@ -118,12 +118,14 @@ async function ensureCacheDir(fileHash: string): Promise<string> {
  * @param verification - Verification response from facilitator
  * @param decryptionKey - The key to decrypt the payload
  * @param hardwareFingerprint - Optional hardware fingerprint for binding
+ * @param licensing - Optional licensing terms to enforce pay-per-run / subscription
  */
 export async function cacheLicense(
   fileHash: string,
   verification: VerificationResponse,
   decryptionKey: Uint8Array,
-  hardwareFingerprint?: string
+  hardwareFingerprint?: string,
+  licensing?: { model: string; maxRuns?: number | null; validDays?: number | null }
 ): Promise<void> {
   const release = await acquireLock(fileHash);
   try {
@@ -145,6 +147,19 @@ export async function cacheLicense(
       acquiredAt: new Date().toISOString(),
       hardwareFingerprint: fingerprint,
     };
+
+    // Set validity based on licensing model
+    if (licensing) {
+      if (licensing.model === "subscription" && licensing.validDays != null) {
+        const validUntil = new Date();
+        validUntil.setDate(validUntil.getDate() + licensing.validDays);
+        license.validUntil = validUntil.toISOString();
+      }
+
+      if (licensing.model === "pay-per-run" && licensing.maxRuns != null) {
+        license.remainingRuns = licensing.maxRuns;
+      }
+    }
 
     // Write license file (with BigInt serialization)
     await fs.writeFile(
@@ -226,6 +241,11 @@ export function isLicenseValid(license: CachedLicense): boolean {
     }
   }
 
+  // Check if pay-per-run license has exhausted its runs
+  if (license.remainingRuns != null && license.remainingRuns <= 0) {
+    return false;
+  }
+
   // Check verification was successful
   if (!license.verification.valid) {
     return false;
@@ -300,6 +320,19 @@ export async function checkLicense(
       return { valid: false };
     }
 
+    // Decrement remaining runs for pay-per-run licenses
+    if (license.remainingRuns != null && license.remainingRuns > 0) {
+      license.remainingRuns -= 1;
+
+      // Write updated license back (under the existing lock)
+      const cacheDir = getCacheDir(metadata.originalHash);
+      await fs.writeFile(
+        path.join(cacheDir, LICENSE_FILE),
+        JSON.stringify(license, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2),
+        "utf-8"
+      );
+    }
+
     return { valid: true, key, license };
   } finally {
     release();
@@ -323,12 +356,13 @@ export async function storeLicense(
   // Derive the decryption key from transaction hash
   const decryptionKey = deriveEncryptionKey(transactionHash, metadata.originalHash);
 
-  // Cache the license
+  // Cache the license with licensing terms for enforcement
   await cacheLicense(
     metadata.originalHash,
     { ...verification, transactionHash },
     decryptionKey,
-    metadata.hardwareFingerprint
+    metadata.hardwareFingerprint,
+    metadata.licensing
   );
 }
 

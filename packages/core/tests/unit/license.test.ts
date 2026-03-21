@@ -686,6 +686,222 @@ describe("License Management", () => {
   });
 
   // ===========================================================================
+  // Subscription License Enforcement
+  // ===========================================================================
+
+  describe("Subscription License Enforcement", () => {
+    it("should set validUntil when licensing model is subscription with validDays", async () => {
+      const verification = createMockVerification();
+      const decryptionKey = createMockDecryptionKey();
+
+      await cacheLicense(MOCK_FILE_HASH, verification, decryptionKey, MOCK_FINGERPRINT, {
+        model: "subscription",
+        validDays: 30,
+      });
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.validUntil).toBeDefined();
+
+      // validUntil should be approximately 30 days from now
+      const validUntil = new Date(cached!.validUntil!);
+      const expectedMin = new Date();
+      expectedMin.setDate(expectedMin.getDate() + 29);
+      const expectedMax = new Date();
+      expectedMax.setDate(expectedMax.getDate() + 31);
+
+      expect(validUntil.getTime()).toBeGreaterThan(expectedMin.getTime());
+      expect(validUntil.getTime()).toBeLessThan(expectedMax.getTime());
+    });
+
+    it("should expire after validDays has elapsed", async () => {
+      const verification = createMockVerification();
+      const decryptionKey = createMockDecryptionKey();
+
+      // Cache with subscription licensing
+      await cacheLicense(MOCK_FILE_HASH, verification, decryptionKey, MOCK_FINGERPRINT, {
+        model: "subscription",
+        validDays: 7,
+      });
+
+      // Manually set validUntil to the past to simulate expiry
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      const pastDate = new Date();
+      pastDate.setDate(pastDate.getDate() - 1);
+      cached!.validUntil = pastDate.toISOString();
+
+      const licensePath = path.join(getCacheDir(MOCK_FILE_HASH), "license.json");
+      await fs.writeFile(licensePath, JSON.stringify(cached, null, 2), "utf-8");
+
+      expect(isLicenseValid(cached!)).toBe(false);
+    });
+
+    it("should not set validUntil for perpetual licenses", async () => {
+      const verification = createMockVerification();
+      const decryptionKey = createMockDecryptionKey();
+
+      await cacheLicense(MOCK_FILE_HASH, verification, decryptionKey, MOCK_FINGERPRINT, {
+        model: "perpetual",
+      });
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.validUntil).toBeUndefined();
+    });
+  });
+
+  // ===========================================================================
+  // Pay-Per-Run License Enforcement
+  // ===========================================================================
+
+  describe("Pay-Per-Run License Enforcement", () => {
+    it("should set remainingRuns when licensing model is pay-per-run with maxRuns", async () => {
+      const verification = createMockVerification();
+      const decryptionKey = createMockDecryptionKey();
+
+      await cacheLicense(MOCK_FILE_HASH, verification, decryptionKey, MOCK_FINGERPRINT, {
+        model: "pay-per-run",
+        maxRuns: 5,
+      });
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.remainingRuns).toBe(5);
+    });
+
+    it("should decrement remainingRuns on each checkLicense call", async () => {
+      const verification = createMockVerification();
+      const originalKey = createMockDecryptionKey();
+      const metadata = createMockProtectionMetadata({
+        originalHash: MOCK_FILE_HASH,
+        licensing: { model: "pay-per-run", maxRuns: 3 },
+      });
+
+      await cacheLicense(MOCK_FILE_HASH, verification, originalKey, MOCK_FINGERPRINT, {
+        model: "pay-per-run",
+        maxRuns: 3,
+      });
+
+      // First check: remainingRuns goes from 3 -> 2
+      const result1 = await checkLicense(metadata);
+      expect(result1.valid).toBe(true);
+      expect(result1.license!.remainingRuns).toBe(2);
+
+      // Second check: remainingRuns goes from 2 -> 1
+      const result2 = await checkLicense(metadata);
+      expect(result2.valid).toBe(true);
+      expect(result2.license!.remainingRuns).toBe(1);
+
+      // Third check: remainingRuns goes from 1 -> 0
+      const result3 = await checkLicense(metadata);
+      expect(result3.valid).toBe(true);
+      expect(result3.license!.remainingRuns).toBe(0);
+
+      // Fourth check: remainingRuns is 0, license is invalid
+      const result4 = await checkLicense(metadata);
+      expect(result4.valid).toBe(false);
+    });
+
+    it("should return invalid when remainingRuns is 0", () => {
+      const license: CachedLicense = {
+        fileHash: MOCK_FILE_HASH,
+        verification: createMockVerification(),
+        encryptedKey: "dummy",
+        acquiredAt: new Date().toISOString(),
+        hardwareFingerprint: MOCK_FINGERPRINT,
+        remainingRuns: 0,
+      };
+
+      expect(isLicenseValid(license)).toBe(false);
+    });
+
+    it("should return valid when remainingRuns is positive", () => {
+      const license: CachedLicense = {
+        fileHash: MOCK_FILE_HASH,
+        verification: createMockVerification(),
+        encryptedKey: "dummy",
+        acquiredAt: new Date().toISOString(),
+        hardwareFingerprint: MOCK_FINGERPRINT,
+        remainingRuns: 5,
+      };
+
+      expect(isLicenseValid(license)).toBe(true);
+    });
+
+    it("should not set remainingRuns for perpetual licenses", async () => {
+      const verification = createMockVerification();
+      const decryptionKey = createMockDecryptionKey();
+
+      await cacheLicense(MOCK_FILE_HASH, verification, decryptionKey, MOCK_FINGERPRINT, {
+        model: "perpetual",
+      });
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.remainingRuns).toBeUndefined();
+    });
+
+    it("should not decrement remainingRuns for perpetual licenses in checkLicense", async () => {
+      const verification = createMockVerification();
+      const originalKey = createMockDecryptionKey();
+      const metadata = createMockProtectionMetadata({
+        originalHash: MOCK_FILE_HASH,
+        licensing: { model: "perpetual" },
+      });
+
+      await cacheLicense(MOCK_FILE_HASH, verification, originalKey, MOCK_FINGERPRINT, {
+        model: "perpetual",
+      });
+
+      const result1 = await checkLicense(metadata);
+      expect(result1.valid).toBe(true);
+
+      const result2 = await checkLicense(metadata);
+      expect(result2.valid).toBe(true);
+
+      // License should still have no remainingRuns field
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached!.remainingRuns).toBeUndefined();
+    });
+  });
+
+  // ===========================================================================
+  // storeLicense with Licensing Models
+  // ===========================================================================
+
+  describe("storeLicense with licensing models", () => {
+    it("should pass subscription licensing terms through to cached license", async () => {
+      const metadata = createMockProtectionMetadata({
+        originalHash: MOCK_FILE_HASH,
+        hardwareFingerprint: MOCK_FINGERPRINT,
+        licensing: { model: "subscription", validDays: 14 },
+      });
+      const verification = createMockVerification();
+
+      await storeLicense(metadata, verification, MOCK_TX_HASH);
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.validUntil).toBeDefined();
+    });
+
+    it("should pass pay-per-run licensing terms through to cached license", async () => {
+      const metadata = createMockProtectionMetadata({
+        originalHash: MOCK_FILE_HASH,
+        hardwareFingerprint: MOCK_FINGERPRINT,
+        licensing: { model: "pay-per-run", maxRuns: 10 },
+      });
+      const verification = createMockVerification();
+
+      await storeLicense(metadata, verification, MOCK_TX_HASH);
+
+      const cached = await getCachedLicense(MOCK_FILE_HASH);
+      expect(cached).not.toBeNull();
+      expect(cached!.remainingRuns).toBe(10);
+    });
+  });
+
+  // ===========================================================================
   // Constants
   // ===========================================================================
 
