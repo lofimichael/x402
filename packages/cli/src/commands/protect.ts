@@ -10,17 +10,17 @@ import type {
   ProtectConfig,
   ProtectResult,
   ProtectionMetadata,
-  PaymentRequirements,
+  PaymentX402,
   HexString,
 } from "@x402-sign/core";
 import {
   PROTECTION_VERSION,
   X402_MAGIC,
+  X402_MAGIC_STR,
   USDC_ADDRESSES,
   FACILITATOR_URLS,
   computeFileHash,
   encryptPayload,
-  generateResourceId,
   generateRandomBytes,
   bytesToHex,
 } from "@x402-sign/core";
@@ -76,28 +76,33 @@ export async function protectExecutable(
     // Compute file hash
     const originalHash = computeFileHash(buffer);
 
-    // Generate resource ID
-    const resourceId = generateResourceId();
+    // Build resource name
+    const resource = config.resource || path.basename(config.input);
 
-    // Build payment requirements
-    const requirements = buildPaymentRequirements(config, resourceId);
+    // Build v2 payment entry
+    const payment = buildPaymentEntry(config);
 
     // Generate encryption key (for protection, we use a random key)
     // The actual decryption key will be derived from the payment transaction
     const protectionKey = generateRandomBytes(32);
 
     // Build partial metadata (without encrypted payload info yet)
-    const partialMetadata: Omit<ProtectionMetadata, "nonce" | "encryptedPayloadSize"> = {
+    const partialMetadata: Pick<ProtectionMetadata, "version" | "resource" | "originalHash"> & Omit<ProtectionMetadata, "nonce" | "encryptedPayloadSize"> = {
       version: PROTECTION_VERSION,
-      magic: X402_MAGIC,
-      requirements,
-      facilitator: config.facilitator || FACILITATOR_URLS[config.network],
+      magic: X402_MAGIC_STR,
+      resource,
       originalHash,
       originalEntryPoint: parsed.entryPoint,
       encryptedPayloadOffset: 0, // Will be updated
       format,
       createdAt: new Date().toISOString(),
       hardwareFingerprint: config.hardwareBind ? "REQUIRED" : undefined,
+      payments: [payment],
+      licensing: {
+        model: config.licensingModel || "perpetual",
+        maxRuns: config.maxRuns ?? null,
+        validDays: config.validDays ?? null,
+      },
     };
 
     // Encrypt the original executable
@@ -147,25 +152,20 @@ export async function protectExecutable(
 }
 
 /**
- * Build payment requirements from config
+ * Build a v2 payment entry from config
  */
-function buildPaymentRequirements(
-  config: ProtectConfig,
-  resourceId: string
-): PaymentRequirements {
+function buildPaymentEntry(config: ProtectConfig): PaymentX402 {
   // Convert price to smallest units (6 decimals for USDC)
   const priceFloat = parseFloat(config.price);
   const amountInUnits = BigInt(Math.round(priceFloat * 1_000_000));
 
   return {
-    scheme: "exact",
+    protocol: "x402",
     network: config.network,
-    maxAmountRequired: amountInUnits.toString(),
-    asset: USDC_ADDRESSES[config.network],
     payTo: config.payTo,
-    resource: resourceId,
-    description: config.description || `x402 protected: ${path.basename(config.input)}`,
-    maxTimeoutSeconds: 600,
+    amount: amountInUnits.toString(),
+    asset: USDC_ADDRESSES[config.network],
+    facilitator: config.facilitator || FACILITATOR_URLS[config.network],
   };
 }
 
@@ -188,12 +188,7 @@ function buildProtectedExecutable(
   protectionKey: Uint8Array
 ): Uint8Array {
   // Serialize metadata to JSON
-  const metadataJson = JSON.stringify(metadata, (key, value) => {
-    if (value instanceof Uint8Array) {
-      return bytesToHex(value);
-    }
-    return value;
-  });
+  const metadataJson = JSON.stringify(metadata);
   const metadataBytes = new TextEncoder().encode(metadataJson);
 
   // Build marker for metadata location
@@ -248,6 +243,10 @@ export interface ProtectOptions {
   facilitator?: string;
   description?: string;
   hardwareBind?: boolean;
+  licensingModel?: string;
+  maxRuns?: number;
+  validDays?: number;
+  resource?: string;
 }
 
 /**
@@ -296,6 +295,10 @@ export async function executeProtect(options: ProtectOptions): Promise<void> {
     facilitator: options.facilitator,
     description: options.description,
     hardwareBind: options.hardwareBind ?? true, // Default to hardware binding
+    licensingModel: (options.licensingModel as ProtectConfig["licensingModel"]) || "perpetual",
+    maxRuns: options.maxRuns,
+    validDays: options.validDays,
+    resource: options.resource,
   };
 
   // Execute protection
@@ -309,11 +312,13 @@ export async function executeProtect(options: ProtectOptions): Promise<void> {
   console.log("\n✅ Protection successful!\n");
   console.log(`  Input:        ${options.input}`);
   console.log(`  Output:       ${result.outputPath}`);
+  console.log(`  Resource:     ${result.metadata.resource}`);
   console.log(`  Original:     ${result.originalHash.slice(0, 16)}...`);
   console.log(`  Protected:    ${result.protectedHash.slice(0, 16)}...`);
   console.log(`  Price:        ${options.price} USDC`);
   console.log(`  Network:      ${options.network}`);
   console.log(`  Pay To:       ${options.payTo.slice(0, 10)}...${options.payTo.slice(-8)}`);
+  console.log(`  License:      ${result.metadata.licensing.model}`);
   console.log(`  Hardware:     ${config.hardwareBind ? "Bound" : "Not bound"}`);
   console.log("");
 }

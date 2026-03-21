@@ -107,23 +107,19 @@ fn acquire_manual(metadata: &ProtectionMetadata) -> StubResult<Vec<u8>> {
 
 /// Build payment URL
 fn build_payment_url(metadata: &ProtectionMetadata) -> String {
-    // Build a URL that can be used to make the payment
-    // This could be a Coinbase Commerce page, a custom payment page, etc.
-
-    let req = &metadata.requirements;
-
-    // URL-encode parameters
-    let params = format!(
-        "payTo={}&amount={}&network={}&resource={}&description={}",
-        req.pay_to,
-        req.max_amount_required,
-        req.network,
-        urlencoding::encode(&req.resource),
-        urlencoding::encode(&req.description),
-    );
-
-    // Use a payment portal (this would be configured in production)
-    format!("https://x402.org/pay?{}", params)
+    // Build a URL from the first x402 payment entry
+    if let Some(payment) = metadata.first_x402_payment() {
+        let params = format!(
+            "payTo={}&amount={}&network={}&resource={}",
+            payment.pay_to,
+            payment.amount,
+            payment.network,
+            urlencoding::encode(&metadata.resource),
+        );
+        format!("https://x402.org/pay?{}", params)
+    } else {
+        "https://x402.org/pay".to_string()
+    }
 }
 
 /// Open URL in default browser

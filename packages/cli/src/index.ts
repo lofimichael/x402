@@ -41,6 +41,10 @@ program
   .option("--facilitator <url>", "Custom facilitator URL")
   .option("-d, --description <text>", "Description for the payment")
   .option("--no-hardware-bind", "Disable hardware binding (not recommended)")
+  .option("--license-model <model>", "Licensing model (perpetual, pay-per-run, subscription)", "perpetual")
+  .option("--max-runs <count>", "Max runs for pay-per-run model", parseInt)
+  .option("--valid-days <days>", "Valid days for subscription model", parseInt)
+  .option("--resource <name>", "Resource name (default: input filename)")
   .action(async (options) => {
     try {
       const protectOptions: ProtectOptions = {
@@ -52,6 +56,10 @@ program
         facilitator: options.facilitator,
         description: options.description,
         hardwareBind: options.hardwareBind,
+        licensingModel: options.licenseModel,
+        maxRuns: options.maxRuns,
+        validDays: options.validDays,
+        resource: options.resource,
       };
 
       await executeProtect(protectOptions);

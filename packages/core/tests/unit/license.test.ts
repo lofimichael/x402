@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
-import type { CachedLicense, VerificationResponse, HexString, ProtectionMetadata, PaymentRequirements } from "../../src/types.js";
+import type { CachedLicense, VerificationResponse, HexString, ProtectionMetadata } from "../../src/types.js";
 
 // Mock the crypto module's hardware fingerprint for consistent testing
 vi.mock("../../src/crypto.js", async () => {
@@ -53,27 +53,28 @@ function createMockVerification(overrides: Partial<VerificationResponse> = {}): 
   };
 }
 
-function createMockPaymentRequirements(): PaymentRequirements {
-  return {
-    scheme: "exact",
-    network: "base-sepolia",
-    maxAmountRequired: "1000000",
-    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as HexString,
-    payTo: "0x1234567890123456789012345678901234567890" as HexString,
-    resource: "x402-test-resource",
-    description: "Test payment",
-    maxTimeoutSeconds: 600,
-  };
-}
-
 function createMockProtectionMetadata(overrides: Partial<ProtectionMetadata> = {}): ProtectionMetadata {
   return {
-    version: 1,
-    requirements: createMockPaymentRequirements(),
-    facilitator: "https://x402.org/facilitator",
+    version: 2,
+    magic: "x402",
+    resource: "x402-test-resource",
     originalHash: MOCK_FILE_HASH,
+    originalEntryPoint: 0x1000,
+    encryptedPayloadOffset: 4096,
     encryptedPayloadSize: 1024,
     nonce: "aabbccdd11223344aabbccdd",
+    format: "macho",
+    createdAt: new Date().toISOString(),
+    payments: [
+      {
+        protocol: "x402",
+        network: "base-sepolia",
+        payTo: "0x1234567890123456789012345678901234567890",
+        amount: "1000000",
+        facilitator: "https://x402.org/facilitator",
+      },
+    ],
+    licensing: { model: "perpetual" },
     ...overrides,
   };
 }

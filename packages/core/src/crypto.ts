@@ -174,6 +174,21 @@ export function decrypt(
 }
 
 /**
+ * Build AAD (Additional Authenticated Data) from v2 metadata.
+ * AAD binds the ciphertext to the metadata identity without including
+ * mutable fields like payments or signature.
+ */
+export function buildAAD(
+  metadata: Pick<ProtectionMetadata, "version" | "resource" | "originalHash">
+): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify({
+    version: metadata.version,
+    resource: metadata.resource,
+    originalHash: metadata.originalHash,
+  }));
+}
+
+/**
  * Encrypt executable payload for protection.
  *
  * @param payload - Original executable bytes
@@ -184,19 +199,12 @@ export function decrypt(
 export function encryptPayload(
   payload: Uint8Array,
   key: Uint8Array,
-  metadata: Omit<ProtectionMetadata, "nonce" | "encryptedPayloadSize">
+  metadata: Pick<ProtectionMetadata, "version" | "resource" | "originalHash">
 ): { encrypted: Uint8Array; nonce: string } {
   // Generate random nonce
   const nonce = randomBytes(NONCE_SIZE);
 
-  // Use metadata as AAD for additional integrity
-  const aad = new TextEncoder().encode(JSON.stringify({
-    version: metadata.version,
-    resource: metadata.requirements.resource,
-    originalHash: metadata.originalHash,
-    facilitator: metadata.facilitator,
-  }));
-
+  const aad = buildAAD(metadata);
   const encrypted = encrypt(payload, key, nonce, aad);
 
   return {
@@ -219,14 +227,7 @@ export function decryptPayload(
   metadata: ProtectionMetadata
 ): Uint8Array {
   const nonce = hexToBytes(metadata.nonce);
-
-  const aad = new TextEncoder().encode(JSON.stringify({
-    version: metadata.version,
-    resource: metadata.requirements.resource,
-    originalHash: metadata.originalHash,
-    facilitator: metadata.facilitator,
-  }));
-
+  const aad = buildAAD(metadata);
   return decrypt(encrypted, key, nonce, aad);
 }
 

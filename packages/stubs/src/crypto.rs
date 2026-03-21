@@ -134,12 +134,11 @@ pub fn decrypt_payload(
 
 /// Build AAD (Additional Authenticated Data) from metadata
 fn build_aad(metadata: &ProtectionMetadata) -> StubResult<Vec<u8>> {
-    // AAD must match what was used during encryption
+    // AAD must match what was used during encryption (v2 format)
     let aad_obj = serde_json::json!({
         "version": metadata.version,
-        "resource": metadata.requirements.resource,
+        "resource": metadata.resource,
         "originalHash": metadata.original_hash,
-        "facilitator": metadata.facilitator,
     });
 
     serde_json::to_vec(&aad_obj)

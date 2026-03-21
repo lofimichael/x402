@@ -62,9 +62,12 @@ impl X402Client {
         }
     }
 
-    /// Create client from metadata
+    /// Create client from metadata (uses first x402 payment's facilitator URL)
     pub fn from_metadata(metadata: &ProtectionMetadata) -> Self {
-        Self::new(&metadata.facilitator)
+        let url = metadata
+            .facilitator_url()
+            .unwrap_or("https://x402.org/facilitator");
+        Self::new(url)
     }
 
     /// Verify a payment with the facilitator
@@ -77,7 +80,7 @@ impl X402Client {
 
         let request = VerifyRequest {
             payload: payload.to_string(),
-            requirements: serde_json::to_value(&metadata.requirements)
+            requirements: serde_json::to_value(&metadata.payments)
                 .map_err(|e| StubError::PaymentFailed(e.to_string()))?,
         };
 
@@ -101,7 +104,7 @@ impl X402Client {
 
         let request = VerifyRequest {
             payload: payload.to_string(),
-            requirements: serde_json::to_value(&metadata.requirements)
+            requirements: serde_json::to_value(&metadata.payments)
                 .map_err(|e| StubError::PaymentFailed(e.to_string()))?,
         };
 
@@ -143,23 +146,27 @@ impl X402Client {
     }
 }
 
-/// Build payment requirements JSON for display
+/// Build payment requirements display string
 pub fn format_requirements(metadata: &ProtectionMetadata) -> String {
+    let pay_to = metadata
+        .first_x402_payment()
+        .map(|p| p.pay_to.as_str())
+        .unwrap_or("N/A");
+
     format!(
         r#"
 Payment Required
 ================
-Amount:  {} USDC
-Network: {}
-Pay To:  {}
-
+Amount:   {} USDC
+Network:  {}
+Pay To:   {}
 Resource: {}
-Description: {}
+License:  {}
 "#,
         metadata.price_display(),
         metadata.network_display(),
-        &metadata.requirements.pay_to,
-        &metadata.requirements.resource,
-        &metadata.requirements.description,
+        pay_to,
+        &metadata.resource,
+        &metadata.licensing.model,
     )
 }

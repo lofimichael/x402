@@ -16,7 +16,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { protectExecutable } from "../../src/commands/protect.js";
 import { inspectFile } from "../../src/commands/inspect.js";
-import type { ProtectConfig, HexString } from "@x402-sign/core";
+import type { ProtectConfig, HexString, PaymentX402 } from "@x402-sign/core";
 
 // =============================================================================
 // Test Configuration
@@ -206,11 +206,12 @@ describe("Protection Cycle", () => {
       expect(outputStats.size).toBeGreaterThan(inputStats.size);
 
       // Verify metadata structure
-      expect(result.metadata.version).toBe(1);
+      expect(result.metadata.version).toBe(2);
       expect(result.metadata.format).toBe(binary.expectedFormat);
       expect(result.metadata.originalHash).toBe(result.originalHash);
-      expect(result.metadata.requirements.payTo).toBe(TEST_PAY_TO);
-      expect(result.metadata.requirements.network).toBe(TEST_NETWORK);
+      const payment0 = result.metadata.payments[0] as PaymentX402;
+      expect(payment0.payTo).toBe(TEST_PAY_TO);
+      expect(payment0.network).toBe(TEST_NETWORK);
     });
 
     it("should protect test-hello binary", async () => {
@@ -231,14 +232,12 @@ describe("Protection Cycle", () => {
         price: "1.50",
         currency: "USDC",
         network: "base",
-        description: "Test hello world binary",
         hardwareBind: true,
       };
 
       const result = await protectExecutable(config);
 
       expect(result.success).toBe(true);
-      expect(result.metadata.requirements.description).toBe("Test hello world binary");
       expect(result.metadata.hardwareFingerprint).toBe("REQUIRED");
     });
 
@@ -306,10 +305,11 @@ describe("Protection Cycle", () => {
 
       expect(inspectResult.isProtected).toBe(true);
       expect(inspectResult.metadata).toBeDefined();
-      expect(inspectResult.metadata?.version).toBe(1);
-      expect(inspectResult.metadata?.requirements.payTo).toBe(TEST_PAY_TO);
-      expect(inspectResult.metadata?.requirements.maxAmountRequired).toBe("2990000"); // 2.99 * 1_000_000
-      expect(inspectResult.metadata?.requirements.network).toBe(TEST_NETWORK);
+      expect(inspectResult.metadata?.version).toBe(2);
+      const inspPayment = inspectResult.metadata?.payments[0] as PaymentX402;
+      expect(inspPayment.payTo).toBe(TEST_PAY_TO);
+      expect(inspPayment.amount).toBe("2990000"); // 2.99 * 1_000_000
+      expect(inspPayment.network).toBe(TEST_NETWORK);
       expect(inspectResult.metadata?.originalHash).toBe(protectResult.originalHash);
     });
 
@@ -397,7 +397,6 @@ describe("Protection Cycle", () => {
         price: "9.99",
         currency: "USDC",
         network: "base",
-        description: "Metadata integrity test",
         hardwareBind: true,
       });
 
@@ -408,8 +407,8 @@ describe("Protection Cycle", () => {
       // Check all required fields
       expect(metadata.version).toBeDefined();
       expect(metadata.magic).toBeDefined();
-      expect(metadata.requirements).toBeDefined();
-      expect(metadata.facilitator).toBeDefined();
+      expect(metadata.payments).toBeDefined();
+      expect(metadata.resource).toBeDefined();
       expect(metadata.originalHash).toBeDefined();
       expect(metadata.originalEntryPoint).toBeDefined();
       expect(metadata.encryptedPayloadOffset).toBeDefined();
@@ -417,16 +416,17 @@ describe("Protection Cycle", () => {
       expect(metadata.format).toBeDefined();
       expect(metadata.nonce).toBeDefined();
       expect(metadata.createdAt).toBeDefined();
+      expect(metadata.licensing).toBeDefined();
 
-      // Check requirements structure
-      const { requirements } = metadata;
-      expect(requirements.scheme).toBe("exact");
-      expect(requirements.network).toBe("base");
-      expect(requirements.maxAmountRequired).toBe("9990000"); // 9.99 USDC
-      expect(requirements.asset).toBeDefined();
-      expect(requirements.payTo).toBe(TEST_PAY_TO);
-      expect(requirements.resource).toMatch(/^x402-/);
-      expect(requirements.description).toBe("Metadata integrity test");
+      // Check payment entry structure
+      expect(metadata.payments).toHaveLength(1);
+      const metaPayment = metadata.payments[0] as PaymentX402;
+      expect(metaPayment.protocol).toBe("x402");
+      expect(metaPayment.network).toBe("base");
+      expect(metaPayment.amount).toBe("9990000"); // 9.99 USDC
+      expect(metaPayment.asset).toBeDefined();
+      expect(metaPayment.payTo).toBe(TEST_PAY_TO);
+      expect(metaPayment.facilitator).toBeDefined();
     });
 
     it("should have valid nonce format", async () => {

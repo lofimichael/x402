@@ -5,7 +5,7 @@
  */
 
 import * as fs from "fs/promises";
-import type { CachedLicense, ProtectionMetadata } from "@x402-sign/core";
+import type { CachedLicense, ProtectionMetadata, PaymentX402, PaymentMpp } from "@x402-sign/core";
 import {
   getCachedLicense,
   isLicenseValid,
@@ -111,11 +111,19 @@ export async function executeVerify(options: VerifyOptions): Promise<void> {
   }
 
   if (result.metadata) {
-    const req = result.metadata.requirements;
-    console.log("\n💳 Payment Required\n");
-    console.log(`  Amount:       ${formatAmount(req.maxAmountRequired)} USDC`);
-    console.log(`  Network:      ${req.network}`);
-    console.log(`  Pay To:       ${req.payTo}`);
+    const first = result.metadata.payments[0];
+    if (first && first.protocol === "x402") {
+      const p = first as PaymentX402;
+      console.log("\n💳 Payment Required\n");
+      console.log(`  Amount:       ${formatAmount(p.amount)} USDC`);
+      console.log(`  Network:      ${p.network}`);
+      console.log(`  Pay To:       ${p.payTo}`);
+    } else if (first && first.protocol === "mpp") {
+      const p = first as PaymentMpp;
+      console.log("\n💳 Payment Required\n");
+      console.log(`  Amount:       ${p.amount} ${p.currency.toUpperCase()}`);
+      console.log(`  Provider:     Stripe MPP (${p.stripeProfile})`);
+    }
   }
 
   console.log("");
