@@ -9,7 +9,9 @@ use crate::{
     metadata::ProtectionMetadata,
     StubError, StubResult,
 };
+use fs2::FileExt;
 use serde::{Deserialize, Serialize};
+use std::fs::File;
 use std::path::PathBuf;
 
 /// License cache directory name
@@ -42,6 +44,9 @@ pub struct CachedLicense {
     pub valid_until: Option<String>,
 }
 
+/// Lock file name
+const LOCK_FILE: &str = "cache.lock";
+
 /// Get the cache directory for a file
 fn get_cache_dir(file_hash: &str) -> StubResult<PathBuf> {
     let home = dirs::home_dir()
@@ -50,10 +55,30 @@ fn get_cache_dir(file_hash: &str) -> StubResult<PathBuf> {
     Ok(home.join(LICENSE_DIR).join(file_hash))
 }
 
+/// Acquire an exclusive file lock for license cache operations.
+/// Returns a File handle — the lock is held as long as the File is open.
+fn acquire_lock(file_hash: &str) -> StubResult<File> {
+    let cache_dir = get_cache_dir(file_hash)?;
+    std::fs::create_dir_all(&cache_dir)
+        .map_err(|e| StubError::LicenseError(format!("Failed to create cache dir: {}", e)))?;
+
+    let lock_path = cache_dir.join(LOCK_FILE);
+    let lock_file = File::create(&lock_path)
+        .map_err(|e| StubError::LicenseError(format!("Failed to create lock file: {}", e)))?;
+
+    lock_file
+        .lock_exclusive()
+        .map_err(|e| StubError::LicenseError(format!("Failed to acquire lock: {}", e)))?;
+
+    Ok(lock_file)
+}
+
 /// Check for a valid cached license
 ///
-/// Returns the decryption key if a valid license exists
+/// Returns the decryption key if a valid license exists.
+/// Uses file locking to prevent race conditions with concurrent executions.
 pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>>> {
+    let _lock = acquire_lock(&metadata.original_hash)?;
     let cache_dir = get_cache_dir(&metadata.original_hash)?;
     let license_path = cache_dir.join(LICENSE_FILE);
 
@@ -110,8 +135,10 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
     Ok(Some(decryption_key))
 }
 
-/// Cache a license after successful payment
+/// Cache a license after successful payment.
+/// Uses file locking to prevent race conditions with concurrent executions.
 pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> StubResult<()> {
+    let _lock = acquire_lock(&metadata.original_hash)?;
     let cache_dir = get_cache_dir(&metadata.original_hash)?;
 
     // Create cache directory
@@ -146,12 +173,14 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
     Ok(())
 }
 
-/// Cache a license with transaction hash
+/// Cache a license with transaction hash.
+/// Uses file locking to prevent race conditions with concurrent executions.
 pub fn cache_license_with_tx(
     metadata: &ProtectionMetadata,
     decryption_key: &[u8],
     transaction_hash: &str,
 ) -> StubResult<()> {
+    let _lock = acquire_lock(&metadata.original_hash)?;
     let cache_dir = get_cache_dir(&metadata.original_hash)?;
 
     // Create cache directory
