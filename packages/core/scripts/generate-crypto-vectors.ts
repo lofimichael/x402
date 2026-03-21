@@ -150,7 +150,7 @@ const encryptionVectors: EncryptionVector[] = [];
   const plaintext = new Uint8Array([0x00, 0x01, 0x02, 0xff, 0xfe, 0xfd]);
   const key = hexToBytes("1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef");
   const nonce = hexToBytes("fedcba9876543210fedcba98");
-  const aad = new TextEncoder().encode('{"version":1}');
+  const aad = new TextEncoder().encode('{"version":2}');
   const ciphertext = encrypt(plaintext, key, nonce, aad);
 
   encryptionVectors.push({

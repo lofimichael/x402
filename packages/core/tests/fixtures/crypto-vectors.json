@@ -75,8 +75,8 @@
       "plaintextHex": "000102fffefd",
       "keyHex": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
       "nonceHex": "fedcba9876543210fedcba98",
-      "aadHex": "7b2276657273696f6e223a317d",
-      "expectedCiphertextHex": "9028feeb7eefed0be7adaaf87e23cc0f27332856d194"
+      "aadHex": "7b2276657273696f6e223a327d",
+      "expectedCiphertextHex": "9028feeb7eef1d3157b620639b6de06e54231c1857bc"
     },
     {
       "name": "1KB payload",
