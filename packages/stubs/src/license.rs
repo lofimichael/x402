@@ -182,7 +182,7 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
         metadata
             .licensing
             .valid_days
-            .map(|days| chrono_lite_add_days(days))
+            .map(chrono_lite_add_days)
     } else {
         None
     };
@@ -241,7 +241,7 @@ pub fn cache_license_with_tx(
         metadata
             .licensing
             .valid_days
-            .map(|days| chrono_lite_add_days(days))
+            .map(chrono_lite_add_days)
     } else {
         None
     };
