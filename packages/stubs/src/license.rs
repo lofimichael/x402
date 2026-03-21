@@ -179,10 +179,7 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
 
     // Compute validity based on licensing model
     let valid_until = if metadata.licensing.model == "subscription" {
-        metadata
-            .licensing
-            .valid_days
-            .map(chrono_lite_add_days)
+        metadata.licensing.valid_days.map(chrono_lite_add_days)
     } else {
         None
     };
@@ -238,10 +235,7 @@ pub fn cache_license_with_tx(
 
     // Compute validity based on licensing model
     let valid_until = if metadata.licensing.model == "subscription" {
-        metadata
-            .licensing
-            .valid_days
-            .map(chrono_lite_add_days)
+        metadata.licensing.valid_days.map(chrono_lite_add_days)
     } else {
         None
     };
