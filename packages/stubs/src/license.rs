@@ -149,8 +149,9 @@ pub fn check_license(metadata: &ProtectionMetadata) -> StubResult<Option<Vec<u8>
     if let Some(remaining) = license.remaining_runs {
         if remaining > 0 {
             license.remaining_runs = Some(remaining - 1);
-            let updated_json = serde_json::to_string_pretty(&license)
-                .map_err(|e| StubError::LicenseError(format!("Failed to serialize license: {}", e)))?;
+            let updated_json = serde_json::to_string_pretty(&license).map_err(|e| {
+                StubError::LicenseError(format!("Failed to serialize license: {}", e))
+            })?;
             std::fs::write(&license_path, updated_json)
                 .map_err(|e| StubError::LicenseError(format!("Failed to update license: {}", e)))?;
         }
@@ -178,9 +179,10 @@ pub fn cache_license(metadata: &ProtectionMetadata, decryption_key: &[u8]) -> St
 
     // Compute validity based on licensing model
     let valid_until = if metadata.licensing.model == "subscription" {
-        metadata.licensing.valid_days.map(|days| {
-            chrono_lite_add_days(days)
-        })
+        metadata
+            .licensing
+            .valid_days
+            .map(|days| chrono_lite_add_days(days))
     } else {
         None
     };
@@ -236,9 +238,10 @@ pub fn cache_license_with_tx(
 
     // Compute validity based on licensing model
     let valid_until = if metadata.licensing.model == "subscription" {
-        metadata.licensing.valid_days.map(|days| {
-            chrono_lite_add_days(days)
-        })
+        metadata
+            .licensing
+            .valid_days
+            .map(|days| chrono_lite_add_days(days))
     } else {
         None
     };
