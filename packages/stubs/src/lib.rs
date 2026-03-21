@@ -45,6 +45,14 @@ pub fn run() -> StubResult<()> {
     // Find and parse metadata
     let metadata = metadata::find_metadata(&exe_data)?;
 
+    // TODO: Verify Ed25519 signature on metadata once ed25519-dalek is integrated.
+    // This should call a verify_signature(&metadata) function that:
+    // 1. Strips the signature field from metadata
+    // 2. JCS-canonicalizes (RFC 8785) the remaining fields
+    // 3. Verifies the Ed25519 signature using the embedded public key
+    // 4. Returns StubError::InvalidSignature if verification fails
+    // See packages/core/src/signing.ts verifyMetadataSignature() for reference impl.
+
     // Check license cache
     match license::check_license(&metadata)? {
         Some(key) => {

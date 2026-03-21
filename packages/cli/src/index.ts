@@ -8,13 +8,22 @@
  *   x402-sign protect --input app.exe --pay-to 0x... --price 9.99 --network base
  *   x402-sign inspect app-protected.exe
  *   x402-sign verify app-protected.exe
+ *   x402-sign verify license app-protected.exe
+ *   x402-sign verify signature app-protected.exe
+ *   x402-sign whoami --key-file .x402-sign/key
  */
 
 import { Command } from "commander";
 import { executeProtect, type ProtectOptions } from "./commands/protect.js";
 import { executeInspect, type InspectOptions } from "./commands/inspect.js";
-import { executeVerify, type VerifyOptions } from "./commands/verify.js";
+import {
+  executeVerify,
+  executeVerifyLicense,
+  executeVerifySignature,
+  type VerifyOptions,
+} from "./commands/verify.js";
 import { executeKeygen, type KeygenOptions } from "./commands/keygen.js";
+import { executeWhoami, type WhoamiOptions } from "./commands/whoami.js";
 
 // =============================================================================
 // CLI Setup
@@ -96,12 +105,35 @@ program
   });
 
 // =============================================================================
-// Verify Command
+// Verify Command (with subcommands)
 // =============================================================================
 
-program
+const verifyCmd = program
   .command("verify")
-  .description("Verify license status for a protected file")
+  .description("Verify license and/or signature for a protected file")
+  .argument("[file]", "Protected file to verify")
+  .option("--json", "Output as JSON")
+  .action(async (file, options) => {
+    if (!file) {
+      verifyCmd.help();
+      return;
+    }
+    try {
+      const verifyOptions: VerifyOptions = {
+        file,
+        json: options.json,
+      };
+
+      await executeVerify(verifyOptions);
+    } catch (error) {
+      console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
+      process.exit(1);
+    }
+  });
+
+verifyCmd
+  .command("license")
+  .description("Verify license status (check license cache)")
   .argument("<file>", "Protected file to verify")
   .option("--json", "Output as JSON")
   .action(async (file, options) => {
@@ -111,7 +143,26 @@ program
         json: options.json,
       };
 
-      await executeVerify(verifyOptions);
+      await executeVerifyLicense(verifyOptions);
+    } catch (error) {
+      console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
+      process.exit(1);
+    }
+  });
+
+verifyCmd
+  .command("signature")
+  .description("Verify Ed25519 signature on metadata")
+  .argument("<file>", "Protected file to verify")
+  .option("--json", "Output as JSON")
+  .action(async (file, options) => {
+    try {
+      const verifyOptions: VerifyOptions = {
+        file,
+        json: options.json,
+      };
+
+      await executeVerifySignature(verifyOptions);
     } catch (error) {
       console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
       process.exit(1);
@@ -127,13 +178,35 @@ program
   .description("Generate an Ed25519 keypair for signing protected binaries")
   .option("-o, --output <path>", "Write keys to file (creates .pub alongside)")
   .option("--json", "Output as JSON")
+  .option("--ci", "Output for CI: mask private key, print public key to stdout")
   .action(async (options) => {
     try {
       const keygenOptions: KeygenOptions = {
         output: options.output,
         json: options.json,
+        ci: options.ci,
       };
       await executeKeygen(keygenOptions);
+    } catch (error) {
+      console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// Whoami Command
+// =============================================================================
+
+program
+  .command("whoami")
+  .description("Display signing identity from a key file")
+  .option("--key-file <path>", "Path to private key file", ".x402-sign/key")
+  .action(async (options) => {
+    try {
+      const whoamiOptions: WhoamiOptions = {
+        keyFile: options.keyFile,
+      };
+      await executeWhoami(whoamiOptions);
     } catch (error) {
       console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
       process.exit(1);

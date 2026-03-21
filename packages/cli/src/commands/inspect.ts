@@ -6,7 +6,7 @@
 
 import * as fs from "fs/promises";
 import type { ProtectionMetadata, PaymentX402, PaymentMpp } from "@x402-sign/core";
-import { X402_MAGIC } from "@x402-sign/core";
+import { X402_MAGIC, verifyMetadataSignature } from "@x402-sign/core";
 import {
   parseExecutable,
   detectFormat,
@@ -221,6 +221,13 @@ export async function executeInspect(options: InspectOptions): Promise<void> {
       console.log(`  Algorithm:    ${meta.signature.algorithm}`);
       console.log(`  Public Key:   ${meta.signature.publicKey.slice(0, 16)}...`);
       console.log(`  Signed At:    ${meta.signature.signedAt}`);
+
+      try {
+        const isValid = verifyMetadataSignature(meta);
+        console.log(`  Verified:     ${isValid ? "✅ Valid" : "❌ Invalid"}`);
+      } catch {
+        console.log(`  Verified:     ❌ Invalid (verification error)`);
+      }
     }
 
     console.log("\n💳 Payment Options\n");
