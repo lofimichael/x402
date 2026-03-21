@@ -19,7 +19,6 @@ import {
   decryptPayload,
   generateRandomBytes,
   generateRandomHex,
-  generateResourceId,
   generateAuthorizationNonce,
   generateHardwareFingerprint,
   bytesToHex,
@@ -463,25 +462,6 @@ describe("generateRandomHex()", () => {
     const hex2 = generateRandomHex(32);
 
     expect(hex1).not.toBe(hex2);
-  });
-});
-
-describe("generateResourceId()", () => {
-  it("returns string with x402- prefix", () => {
-    const id = generateResourceId();
-    expect(id.startsWith("x402-")).toBe(true);
-  });
-
-  it("returns correct format (x402- + 32 hex chars)", () => {
-    const id = generateResourceId();
-    expect(id).toMatch(/^x402-[a-f0-9]{32}$/);
-  });
-
-  it("produces unique IDs", () => {
-    const id1 = generateResourceId();
-    const id2 = generateResourceId();
-
-    expect(id1).not.toBe(id2);
   });
 });
 

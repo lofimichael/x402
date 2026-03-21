@@ -250,13 +250,6 @@ export function generateRandomHex(byteLength: number): string {
 }
 
 /**
- * Generate a unique resource ID for a protected file
- */
-export function generateResourceId(): string {
-  return "x402-" + generateRandomHex(16);
-}
-
-/**
  * Generate a nonce for EIP-3009 authorization
  */
 export function generateAuthorizationNonce(): HexString {
