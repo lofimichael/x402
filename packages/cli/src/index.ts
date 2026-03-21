@@ -14,6 +14,7 @@ import { Command } from "commander";
 import { executeProtect, type ProtectOptions } from "./commands/protect.js";
 import { executeInspect, type InspectOptions } from "./commands/inspect.js";
 import { executeVerify, type VerifyOptions } from "./commands/verify.js";
+import { executeKeygen, type KeygenOptions } from "./commands/keygen.js";
 
 // =============================================================================
 // CLI Setup
@@ -45,6 +46,7 @@ program
   .option("--max-runs <count>", "Max runs for pay-per-run model", parseInt)
   .option("--valid-days <days>", "Valid days for subscription model", parseInt)
   .option("--resource <name>", "Resource name (default: input filename)")
+  .option("--signing-key <hex>", "Ed25519 private key (hex) for signing metadata")
   .action(async (options) => {
     try {
       const protectOptions: ProtectOptions = {
@@ -60,6 +62,7 @@ program
         maxRuns: options.maxRuns,
         validDays: options.validDays,
         resource: options.resource,
+        signingKey: options.signingKey,
       };
 
       await executeProtect(protectOptions);
@@ -109,6 +112,28 @@ program
       };
 
       await executeVerify(verifyOptions);
+    } catch (error) {
+      console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// Keygen Command
+// =============================================================================
+
+program
+  .command("keygen")
+  .description("Generate an Ed25519 keypair for signing protected binaries")
+  .option("-o, --output <path>", "Write keys to file (creates .pub alongside)")
+  .option("--json", "Output as JSON")
+  .action(async (options) => {
+    try {
+      const keygenOptions: KeygenOptions = {
+        output: options.output,
+        json: options.json,
+      };
+      await executeKeygen(keygenOptions);
     } catch (error) {
       console.error(`\n❌ Error: ${error instanceof Error ? error.message : error}\n`);
       process.exit(1);

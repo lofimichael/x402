@@ -359,6 +359,9 @@ export interface ProtectConfig {
 
   /** Resource name (default: derived from input filename) */
   resource?: string;
+
+  /** Ed25519 private key (hex) for signing metadata */
+  signingKey?: string;
 }
 
 /**

@@ -15,3 +15,6 @@ export * from "./x402-client.js";
 
 // License management
 export * from "./license.js";
+
+// Ed25519 signing
+export * from "./signing.js";

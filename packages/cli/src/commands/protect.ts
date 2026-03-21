@@ -23,6 +23,7 @@ import {
   encryptPayload,
   generateRandomBytes,
   bytesToHex,
+  signMetadata,
 } from "@x402-sign/core";
 import {
   parseExecutable,
@@ -114,6 +115,11 @@ export async function protectExecutable(
       nonce,
       encryptedPayloadSize: encrypted.length,
     };
+
+    // Sign metadata if signing key is provided
+    if (config.signingKey) {
+      metadata.signature = signMetadata(metadata, config.signingKey);
+    }
 
     // Build protected executable
     const protectedBuffer = buildProtectedExecutable(
@@ -247,6 +253,7 @@ export interface ProtectOptions {
   maxRuns?: number;
   validDays?: number;
   resource?: string;
+  signingKey?: string;
 }
 
 /**
@@ -299,6 +306,7 @@ export async function executeProtect(options: ProtectOptions): Promise<void> {
     maxRuns: options.maxRuns,
     validDays: options.validDays,
     resource: options.resource,
+    signingKey: options.signingKey,
   };
 
   // Execute protection
