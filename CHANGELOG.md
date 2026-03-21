@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.4.0] - 2026-03-21
+
+### Added
+- **v2 Metadata Schema**: Clean break from v1. Metadata now uses `payments[]` array (multi-protocol), top-level `resource`, `licensing` terms (perpetual/pay-per-run/subscription), and optional `identity` requirements
+- **Ed25519 Developer Signing**: `x402-sign keygen` generates Ed25519 keypairs; `--signing-key` flag on protect signs metadata with JCS canonicalization (RFC 8785); `verifyMetadataSignature()` for verification
+- **File Locking for License Cache**: Advisory file locks prevent race conditions when concurrent executions read/write the license cache (critical for pay-per-run model)
+- **CLAUDE.md**: Project onboarding doc with monorepo layout, build/test commands, architecture notes, crypto compatibility requirements
+- CLI flags: `--license-model`, `--max-runs`, `--valid-days`, `--resource`, `--signing-key`
+- Signing module: `generateKeypair()`, `signMetadata()`, `verifyMetadataSignature()`, `jcsCanonicalize()`, `getPublicKey()`
+- `PaymentX402`, `PaymentMpp`, `PaymentEntry`, `SignatureMetadata`, `LicensingTerms` types
+- 20 new signing tests (keygen, sign, verify, tamper detection, JCS canonicalization)
+
+### Changed
+- `ProtectionMetadata.version` from 1 to 2
+- `magic` from `Uint8Array` to `"x402"` string
+- `requirements` + `facilitator` replaced by `payments[]` array with protocol-specific entries
+- `resource` moved from inside requirements to top-level
+- AAD construction simplified to `{version, resource, originalHash}`
+- Rust metadata structs updated for v2 with `PaymentEntry` enum and helper methods
+- Rust `fs2` crate added for cross-platform exclusive file locking
+
+### Removed
+- v1 `PaymentRequirements` from `ProtectionMetadata` (still used by x402 HTTP client)
+- v1 single `facilitator` field (now per-payment-entry)
+
 ## [0.1.3.0] - 2026-03-21
 
 ### Added
