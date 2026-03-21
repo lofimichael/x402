@@ -15,6 +15,7 @@ import { generateKeypair } from "@x402-sign/core";
 export interface KeygenOptions {
   output?: string;
   json?: boolean;
+  ci?: boolean;
 }
 
 /**
@@ -25,6 +26,21 @@ export async function executeKeygen(options: KeygenOptions): Promise<void> {
 
   if (options.json) {
     console.log(JSON.stringify(keypair, null, 2));
+    return;
+  }
+
+  if (options.ci) {
+    // CI mode: mask private key in GitHub Actions logs, print public key to stdout
+    process.stderr.write(`::add-mask::${keypair.privateKey}\n`);
+    process.stderr.write(`Private key has been masked in CI logs.\n`);
+    process.stderr.write(`\nTo configure signing in GitHub Actions:\n`);
+    process.stderr.write(`  1. Go to Settings > Secrets and variables > Actions\n`);
+    process.stderr.write(`  2. Create a new secret named X402_SIGNING_KEY\n`);
+    process.stderr.write(`  3. Set the value to: ${keypair.privateKey}\n`);
+    process.stderr.write(`  4. Use in workflow: --signing-key \${{ secrets.X402_SIGNING_KEY }}\n`);
+
+    // Public key goes to stdout (can be captured by CI)
+    console.log(keypair.publicKey);
     return;
   }
 
