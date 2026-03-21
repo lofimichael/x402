@@ -19,14 +19,13 @@ import {
   decryptPayload,
   generateRandomBytes,
   generateRandomHex,
-  generateResourceId,
   generateAuthorizationNonce,
   generateHardwareFingerprint,
   bytesToHex,
   hexToBytes,
   CRYPTO_CONSTANTS,
 } from "../../src/crypto.js";
-import type { ProtectionMetadata, PaymentRequirements, HexString } from "../../src/types.js";
+import type { ProtectionMetadata, HexString } from "../../src/types.js";
 
 // =============================================================================
 // Test Fixtures
@@ -40,27 +39,24 @@ const TEST_FINGERPRINT = "machine-fingerprint-abc123";
 function createTestMetadata(
   overrides: Partial<ProtectionMetadata> = {}
 ): Omit<ProtectionMetadata, "nonce" | "encryptedPayloadSize"> {
-  const requirements: PaymentRequirements = {
-    scheme: "exact",
-    network: "base-sepolia",
-    maxAmountRequired: "1000000",
-    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as HexString,
-    payTo: "0x1234567890123456789012345678901234567890" as HexString,
-    resource: "x402-test-resource-12345678",
-    description: "Test file",
-    maxTimeoutSeconds: 600,
-  };
-
   return {
-    version: 1,
-    magic: new Uint8Array([0x78, 0x34, 0x30, 0x32]),
-    requirements,
-    facilitator: "https://x402.org/facilitator",
+    version: 2,
+    magic: "x402",
+    resource: "x402-test-resource-12345678",
     originalHash: TEST_FILE_HASH,
     originalEntryPoint: 4096,
     encryptedPayloadOffset: 8192,
     format: "pe",
     createdAt: "2025-01-01T00:00:00Z",
+    payments: [{
+      protocol: "x402",
+      network: "base-sepolia",
+      payTo: "0x1234567890123456789012345678901234567890",
+      amount: "1000000",
+      asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      facilitator: "https://x402.org/facilitator",
+    }],
+    licensing: { model: "perpetual" },
     ...overrides,
   };
 }
@@ -466,25 +462,6 @@ describe("generateRandomHex()", () => {
     const hex2 = generateRandomHex(32);
 
     expect(hex1).not.toBe(hex2);
-  });
-});
-
-describe("generateResourceId()", () => {
-  it("returns string with x402- prefix", () => {
-    const id = generateResourceId();
-    expect(id.startsWith("x402-")).toBe(true);
-  });
-
-  it("returns correct format (x402- + 32 hex chars)", () => {
-    const id = generateResourceId();
-    expect(id).toMatch(/^x402-[a-f0-9]{32}$/);
-  });
-
-  it("produces unique IDs", () => {
-    const id1 = generateResourceId();
-    const id2 = generateResourceId();
-
-    expect(id1).not.toBe(id2);
   });
 });
 

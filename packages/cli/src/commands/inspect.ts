@@ -5,8 +5,8 @@
  */
 
 import * as fs from "fs/promises";
-import type { ProtectionMetadata } from "@x402-sign/core";
-import { X402_MAGIC, PROTECTION_VERSION } from "@x402-sign/core";
+import type { ProtectionMetadata, PaymentX402, PaymentMpp } from "@x402-sign/core";
+import { X402_MAGIC, verifyMetadataSignature } from "@x402-sign/core";
 import {
   parseExecutable,
   detectFormat,
@@ -198,25 +198,51 @@ export async function executeInspect(options: InspectOptions): Promise<void> {
 
   if (result.metadata) {
     const meta = result.metadata;
-    const req = meta.requirements;
 
     console.log("\n📦 Protection Metadata\n");
     console.log(`  Version:      ${meta.version}`);
+    console.log(`  Resource:     ${meta.resource}`);
     console.log(`  Created:      ${meta.createdAt}`);
     console.log(`  Original:     ${meta.originalHash.slice(0, 16)}...`);
     console.log(`  Format:       ${meta.format}`);
     console.log(`  Hardware:     ${meta.hardwareFingerprint ? "Bound" : "Not bound"}`);
 
-    console.log("\n💳 Payment Requirements\n");
-    console.log(`  Network:      ${req.network}`);
-    console.log(`  Amount:       ${formatAmount(req.maxAmountRequired)} USDC`);
-    console.log(`  Pay To:       ${req.payTo}`);
-    console.log(`  Resource:     ${req.resource}`);
-    console.log(`  Description:  ${req.description}`);
-    console.log(`  Timeout:      ${req.maxTimeoutSeconds}s`);
+    console.log("\n📜 Licensing\n");
+    console.log(`  Model:        ${meta.licensing.model}`);
+    if (meta.licensing.maxRuns != null) {
+      console.log(`  Max Runs:     ${meta.licensing.maxRuns}`);
+    }
+    if (meta.licensing.validDays != null) {
+      console.log(`  Valid Days:   ${meta.licensing.validDays}`);
+    }
 
-    console.log("\n🔗 Facilitator\n");
-    console.log(`  URL:          ${meta.facilitator}`);
+    if (meta.signature) {
+      console.log("\n🔏 Signature\n");
+      console.log(`  Algorithm:    ${meta.signature.algorithm}`);
+      console.log(`  Public Key:   ${meta.signature.publicKey.slice(0, 16)}...`);
+      console.log(`  Signed At:    ${meta.signature.signedAt}`);
+
+      try {
+        const isValid = verifyMetadataSignature(meta);
+        console.log(`  Verified:     ${isValid ? "✅ Valid" : "❌ Invalid"}`);
+      } catch {
+        console.log(`  Verified:     ❌ Invalid (verification error)`);
+      }
+    }
+
+    console.log("\n💳 Payment Options\n");
+    for (const payment of meta.payments) {
+      if (payment.protocol === "x402") {
+        const p = payment as PaymentX402;
+        console.log(`  [x402] ${p.network} — ${formatAmount(p.amount)} USDC → ${p.payTo}`);
+        if (p.facilitator) {
+          console.log(`         Facilitator: ${p.facilitator}`);
+        }
+      } else if (payment.protocol === "mpp") {
+        const p = payment as PaymentMpp;
+        console.log(`  [mpp]  ${p.currency.toUpperCase()} ${p.amount} → ${p.stripeProfile}`);
+      }
+    }
   }
 
   console.log("");

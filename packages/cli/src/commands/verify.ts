@@ -1,15 +1,17 @@
 /**
  * Verify Command
  *
- * Verifies payment status for an x402-signed binary.
+ * Verifies payment status and/or signature for an x402-signed binary.
+ * Supports subcommands: `verify license`, `verify signature`, or plain `verify` (both).
  */
 
 import * as fs from "fs/promises";
-import type { CachedLicense, ProtectionMetadata } from "@x402-sign/core";
+import type { CachedLicense, ProtectionMetadata, PaymentX402, PaymentMpp } from "@x402-sign/core";
 import {
   getCachedLicense,
   isLicenseValid,
   checkLicense,
+  verifyMetadataSignature,
 } from "@x402-sign/core";
 import { inspectFile } from "./inspect.js";
 
@@ -21,6 +23,16 @@ export interface VerifyResult {
   hasLicense: boolean;
   isValid: boolean;
   license?: CachedLicense;
+  metadata?: ProtectionMetadata;
+  error?: string;
+}
+
+export interface SignatureVerifyResult {
+  hasSignature: boolean;
+  isValid: boolean;
+  publicKey?: string;
+  algorithm?: string;
+  signedAt?: string;
   metadata?: ProtectionMetadata;
   error?: string;
 }
@@ -61,6 +73,62 @@ export async function verifyLicense(filePath: string): Promise<VerifyResult> {
   }
 }
 
+/**
+ * Verify Ed25519 signature on a protected file's metadata
+ */
+export async function verifySignature(filePath: string): Promise<SignatureVerifyResult> {
+  try {
+    const inspection = await inspectFile(filePath);
+
+    if (!inspection.isProtected || !inspection.metadata) {
+      return {
+        hasSignature: false,
+        isValid: false,
+        error: "File is not x402-signed",
+      };
+    }
+
+    const metadata = inspection.metadata;
+
+    if (!metadata.signature) {
+      return {
+        hasSignature: false,
+        isValid: false,
+        metadata,
+        error: "Metadata does not contain a signature",
+      };
+    }
+
+    try {
+      const isValid = verifyMetadataSignature(metadata);
+      return {
+        hasSignature: true,
+        isValid,
+        publicKey: metadata.signature.publicKey,
+        algorithm: metadata.signature.algorithm,
+        signedAt: metadata.signature.signedAt,
+        metadata,
+      };
+    } catch {
+      return {
+        hasSignature: true,
+        isValid: false,
+        publicKey: metadata.signature.publicKey,
+        algorithm: metadata.signature.algorithm,
+        signedAt: metadata.signature.signedAt,
+        metadata,
+        error: "Signature verification failed with an error",
+      };
+    }
+  } catch (error) {
+    return {
+      hasSignature: false,
+      isValid: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 // =============================================================================
 // CLI Interface
 // =============================================================================
@@ -71,9 +139,9 @@ export interface VerifyOptions {
 }
 
 /**
- * Execute verify command from CLI options
+ * Execute verify license command from CLI options
  */
-export async function executeVerify(options: VerifyOptions): Promise<void> {
+export async function executeVerifyLicense(options: VerifyOptions): Promise<void> {
   const result = await verifyLicense(options.file);
 
   if (options.json) {
@@ -111,14 +179,65 @@ export async function executeVerify(options: VerifyOptions): Promise<void> {
   }
 
   if (result.metadata) {
-    const req = result.metadata.requirements;
-    console.log("\n💳 Payment Required\n");
-    console.log(`  Amount:       ${formatAmount(req.maxAmountRequired)} USDC`);
-    console.log(`  Network:      ${req.network}`);
-    console.log(`  Pay To:       ${req.payTo}`);
+    const first = result.metadata.payments[0];
+    if (first && first.protocol === "x402") {
+      const p = first as PaymentX402;
+      console.log("\n💳 Payment Required\n");
+      console.log(`  Amount:       ${formatAmount(p.amount)} USDC`);
+      console.log(`  Network:      ${p.network}`);
+      console.log(`  Pay To:       ${p.payTo}`);
+    } else if (first && first.protocol === "mpp") {
+      const p = first as PaymentMpp;
+      console.log("\n💳 Payment Required\n");
+      console.log(`  Amount:       ${p.amount} ${p.currency.toUpperCase()}`);
+      console.log(`  Provider:     Stripe MPP (${p.stripeProfile})`);
+    }
   }
 
   console.log("");
+}
+
+/**
+ * Execute verify signature command from CLI options
+ */
+export async function executeVerifySignature(options: VerifyOptions): Promise<void> {
+  const result = await verifySignature(options.file);
+
+  if (options.json) {
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+
+  console.log("\n🔏 Signature Verification\n");
+  console.log(`  File:         ${options.file}`);
+
+  if (result.error && !result.hasSignature) {
+    console.log(`  Status:       ⚠️  ${result.error}`);
+    console.log("");
+    return;
+  }
+
+  if (result.hasSignature) {
+    console.log(`  Algorithm:    ${result.algorithm}`);
+    console.log(`  Public Key:   ${result.publicKey!.slice(0, 16)}...`);
+    console.log(`  Signed At:    ${result.signedAt}`);
+    console.log(`  Status:       ${result.isValid ? "✅ Valid signature" : "❌ Invalid signature"}`);
+    if (result.error) {
+      console.log(`  Detail:       ${result.error}`);
+    }
+  } else {
+    console.log(`  Status:       ⚠️  No signature found`);
+  }
+
+  console.log("");
+}
+
+/**
+ * Execute verify command (both license + signature) from CLI options
+ */
+export async function executeVerify(options: VerifyOptions): Promise<void> {
+  await executeVerifyLicense(options);
+  await executeVerifySignature(options);
 }
 
 /**

@@ -147,34 +147,108 @@ export interface SettlementResponse {
 }
 
 // =============================================================================
-// Protection Metadata Types
+// Protection Metadata Types (v2)
 // =============================================================================
 
 /** Supported executable formats */
 export type ExecutableFormat = "pe" | "elf" | "macho";
 
 /** Protection metadata version */
-export const PROTECTION_VERSION = 1 as const;
+export const PROTECTION_VERSION = 2 as const;
 
-/** Magic bytes to identify x402-signed files */
+/** Magic string to identify x402-signed files */
+export const X402_MAGIC_STR = "x402" as const;
+
+/** Magic bytes to identify x402-signed files (for binary operations) */
 export const X402_MAGIC = new Uint8Array([0x78, 0x34, 0x30, 0x32]); // "x402"
 
+/** Supported payment networks */
+export type PaymentNetwork =
+  | "base"
+  | "base-sepolia"
+  | "ethereum"
+  | "ethereum-sepolia"
+  | "solana"
+  | "solana-devnet";
+
+/** Licensing model */
+export type LicensingModel = "perpetual" | "pay-per-run" | "subscription";
+
 /**
- * Metadata embedded in protected executables.
- * This is stored in a dedicated section and read by the loader stub.
+ * Ed25519 developer signature over JCS-canonicalized metadata.
+ */
+export interface SignatureMetadata {
+  algorithm: "ed25519";
+  /** Hex-encoded Ed25519 public key (32 bytes = 64 hex chars) */
+  publicKey: string;
+  /** Hex-encoded Ed25519 signature (64 bytes = 128 hex chars) */
+  signature: string;
+  /** ISO 8601 timestamp of when the signature was created */
+  signedAt: string;
+}
+
+/**
+ * x402 on-chain payment option.
+ */
+export interface PaymentX402 {
+  protocol: "x402";
+  network: PaymentNetwork;
+  payTo: string;
+  /** Amount in smallest unit of the asset (string to avoid float issues) */
+  amount: string;
+  /** Token contract address (omit for native currency) */
+  asset?: string;
+  /** Facilitator URL */
+  facilitator?: string;
+}
+
+/**
+ * Stripe Machine Payments Protocol (MPP) payment option.
+ */
+export interface PaymentMpp {
+  protocol: "mpp";
+  stripeProfile: string;
+  /** Amount in smallest currency unit (e.g. cents) */
+  amount: number;
+  /** ISO 4217 currency code, lowercase (e.g. "usd") */
+  currency: string;
+}
+
+/** A payment entry — one of the supported protocols */
+export type PaymentEntry = PaymentX402 | PaymentMpp;
+
+/**
+ * Licensing terms governing how the software may be used after payment.
+ */
+export interface LicensingTerms {
+  model: LicensingModel;
+  /** Max runs for pay-per-run model */
+  maxRuns?: number | null;
+  /** Valid days for subscription model */
+  validDays?: number | null;
+}
+
+/**
+ * Identity requirements for the buyer (reserved for Phase 3+).
+ */
+export interface IdentityRequirements {
+  requireHuman?: boolean;
+  minReputation?: number;
+}
+
+/**
+ * v2 Metadata embedded in protected executables.
+ * Schema source of truth: schemas/metadata-v2.schema.json
  */
 export interface ProtectionMetadata {
-  /** Metadata version */
+  /** Metadata version — must be 2 */
   version: typeof PROTECTION_VERSION;
 
-  /** Magic identifier */
-  magic: Uint8Array;
+  /** Magic identifier — "x402" */
+  magic: typeof X402_MAGIC_STR;
 
-  /** x402 payment requirements */
-  requirements: PaymentRequirements;
-
-  /** Facilitator URL for verification */
-  facilitator: string;
+  /** Resource identifier (filename or developer-chosen slug) */
+  resource: string;
 
   /** Original file SHA-256 hash (hex) */
   originalHash: string;
@@ -199,6 +273,18 @@ export interface ProtectionMetadata {
 
   /** Optional: hardware binding fingerprint */
   hardwareFingerprint?: string;
+
+  /** Ed25519 developer signature (optional until signing is implemented) */
+  signature?: SignatureMetadata;
+
+  /** Payment options the buyer can choose from */
+  payments: PaymentEntry[];
+
+  /** Licensing terms */
+  licensing: LicensingTerms;
+
+  /** Identity requirements (reserved for Phase 3+) */
+  identity?: IdentityRequirements;
 }
 
 /**
@@ -222,6 +308,9 @@ export interface CachedLicense {
 
   /** License validity (for time-limited licenses) */
   validUntil?: string;
+
+  /** Remaining runs for pay-per-run model */
+  remainingRuns?: number | null;
 }
 
 // =============================================================================
@@ -258,6 +347,21 @@ export interface ProtectConfig {
 
   /** Optional: enable hardware binding */
   hardwareBind?: boolean;
+
+  /** Licensing model (default: perpetual) */
+  licensingModel?: LicensingModel;
+
+  /** Max runs for pay-per-run model */
+  maxRuns?: number;
+
+  /** Valid days for subscription model */
+  validDays?: number;
+
+  /** Resource name (default: derived from input filename) */
+  resource?: string;
+
+  /** Ed25519 private key (hex) for signing metadata */
+  signingKey?: string;
 }
 
 /**

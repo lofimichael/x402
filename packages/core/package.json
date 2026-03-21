@@ -21,6 +21,10 @@
     "./client": {
       "import": "./dist/x402-client.js",
       "types": "./dist/x402-client.d.ts"
+    },
+    "./signing": {
+      "import": "./dist/signing.js",
+      "types": "./dist/signing.d.ts"
     }
   },
   "scripts": {
@@ -33,6 +37,7 @@
   },
   "dependencies": {
     "@noble/ciphers": "^0.4.1",
+    "@noble/ed25519": "^3.0.1",
     "@noble/hashes": "^1.3.3",
     "viem": "^2.0.0"
   },

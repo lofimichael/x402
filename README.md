@@ -143,7 +143,12 @@ Learn more: [x402.org](https://x402.org) | [Coinbase x402](https://github.com/co
 - [x] License caching
 - [x] Rust loader stubs (cross-platform)
 - [x] Metadata v2 JSON Schema
-- [ ] Ed25519 developer signing (Phase 1)
+- [x] v2 metadata type migration (TS + Rust)
+- [x] Ed25519 developer signing + keygen CLI + whoami
+- [x] File locking for license cache
+- [x] Pay-per-run + subscription license enforcement
+- [x] Signature verification (inspect + verify subcommands)
+- [ ] Rust Ed25519 verification (ed25519-dalek)
 - [ ] Multi-protocol payments — Solana, Stripe MPP (Phase 2)
 - [ ] On-chain developer registry (Phase 3)
 - [ ] MCP tool payment gating (Phase 4)
