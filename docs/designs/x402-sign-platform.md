@@ -1,7 +1,7 @@
 # x402-sign — Universal Signing + Payment Platform for the Agentic Web
 
 > CEO Plan Review: 2026-03-20 | Mode: SCOPE EXPANSION | Status: CLEAR
-> Eng Review: 2026-03-20 | 8 architecture decisions incorporated | Clean break from v1 confirmed
+> Eng Review: 2026-03-21 | verify subcommands, CI keygen flow, minItems:0, file permissions | TS signs, Rust verifies
 > Branch: lofimichael/x402-app-signing
 
 ## Vision
@@ -38,10 +38,11 @@ x402-sign becomes the **universal trust layer for software in the agentic econom
 │  │ - signing    │←─│ - protect    │  │ - tool registry   │        │
 │  │ - license    │  │ - inspect    │  │                   │        │
 │  │ - registry   │  │ - verify     │  └───────┬───────────┘        │
-│  │ - providers/ │  │ - audit      │          │                    │
-│  │   ├─ x402    │  │ - whoami     │          │                    │
-│  │   ├─ mpp     │  │ - serve      │          │                    │
-│  │   └─ solana  │  │              │          │                    │
+│  │ - providers/ │  │   ├ license  │          │                    │
+│  │   ├─ x402    │  │   └ signature│          │                    │
+│  │   ├─ mpp     │  │ - audit      │          │                    │
+│  │   └─ solana  │  │ - whoami     │          │                    │
+│  │              │  │ - serve      │          │                    │
 │  └──────┬───────┘  └──────┬───────┘          │                    │
 │         │                 │                  │                    │
 │         ▼                 ▼                  ▼                    │
@@ -51,7 +52,7 @@ x402-sign becomes the **universal trust layer for software in the agentic econom
 │  │  - crypto (AES-GCM, HKDF, Ed25519 verify)           │        │
 │  │  - payment (multi-provider negotiation)               │        │
 │  │  - license (hardware-bound cache)                     │        │
-│  │  - signing (verify developer signature)               │        │
+│  │  - signing (verify only — Rust stubs do NOT sign)     │        │
 │  └──────────────────────────────────────────────────────┘        │
 │                                                                     │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -81,6 +82,9 @@ x402-sign becomes the **universal trust layer for software in the agentic econom
 | Payment provider probing | Two-phase: fast local `canPay()` (no network, no timeout) to filter, then sequential `initiatePayment()` on eligible providers (2s timeout each in Rust, parallel 5s total in TS) | Avoids 2s×N worst-case latency. `canPay()` is local (check wallet presence), only network calls get timeouts. |
 | Payment finality | Protocol-specific "sufficient finality" | x402/Base: after facilitator confirms settlement. Stripe: after PaymentIntent succeeds. Chargebacks are seller's risk (standard digital goods). Chains: after provider-defined confirmation depth. |
 | MCP receipt scope | Bound to tool + args hash + caller + 5-min expiry | Prevents receipt replay for free re-execution |
+| Verify subcommands | `verify license` (payment check) + `verify signature` (Ed25519 check) | Separation of concerns — signature validity and payment status are independent questions |
+| Key file permissions | File permissions `0600` + atomic writes for key files | Prevents accidental key exposure; atomic writes prevent corruption on crash |
+| Shared binary parser | `readAndParseBinary()` utility shared across commands | Single codepath for reading x402-sign metadata from any binary format |
 | Revocation | Deferred to Phase 3 (requires on-chain registry) | Revocation without a global registry is security theater |
 
 ## Metadata Schema v2
@@ -131,6 +135,11 @@ x402-sign becomes the **universal trust layer for software in the agentic econom
 }
 ```
 
+**`payments.minItems: 0` behavioral change:** When the payments array is empty, the artifact is free (signed, no payment required). All codepaths that assume a payment entry exists must handle the empty case:
+- **Loader stub:** Must skip the entire payment flow when `payments` is empty — proceed directly to execution after signature verification.
+- **CLI inspect:** Shows "Free (signed, no payment required)" when payments array is empty.
+- **Payment negotiation:** `canPay()` / `initiatePayment()` loops must not panic or error on zero-length arrays.
+
 ## PaymentProvider Abstraction
 
 ```typescript
@@ -169,10 +178,27 @@ Transaction hashes are NOT used as key material (they're public).
 ### Phase 1: Signing Foundation
 - Ed25519 keypair generation (`x402-sign keygen`)
 - Developer signing for executables AND generic artifacts (JCS canonicalization)
+- Verification split: `x402-sign verify license` (payment check) and `x402-sign verify signature` (Ed25519 check)
 - Free-tier mode (signed, no payment)
 - `x402-sign whoami` command
 - Metadata schema v2 with signing + multi-protocol support
 - NaCl sealed box key wrapping (Ed25519→X25519 conversion)
+- **Cross-language scope: TS signs, Rust verifies.** Rust stubs only verify signatures — they do not sign.
+
+#### CI Signing Flow (GitHub Actions)
+
+Two-phase setup:
+
+**Phase 1 — One-time manual setup:**
+1. Developer runs `x402-sign keygen --ci` locally
+2. Command prints private key to stderr with `::add-mask::` GitHub Actions annotation (auto-masked in CI logs). **Note:** `::add-mask::` only works inside GitHub Actions runners. When run locally, the key is printed in cleartext — treat terminal output with the same care as any private key.
+3. Developer copies private key to repo secrets as `X402_SIGN_PRIVATE_KEY`
+4. Developer commits public key to `.x402-sign/keys.json` in the repo
+
+**Phase 2 — Automated release signing:**
+1. Release workflow reads `X402_SIGN_PRIVATE_KEY` from secrets
+2. Signs build artifacts during release
+3. Uploads signed artifacts
 
 ### Phase 2: Multi-Protocol Payments
 - PaymentProvider abstraction interface

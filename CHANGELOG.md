@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.3.0] - 2026-03-21
+
+### Added
+- Eng review decisions incorporated into platform design doc (verify subcommands, CI keygen flow, key file permissions, shared binary parser)
+- Two new P2 TODOs: GitHub Action marketplace publishing, resolver response caching
+- `payments.minItems: 0` behavioral requirements for free-tier signing documented
+- CI signing flow documented as two-phase (manual setup + automated release)
+- `::add-mask::` local caveat documented for keygen --ci
+
+### Changed
+- Design doc updated: Rust stubs verify-only (no signing), verify split into license/signature subcommands
+- Cross-language scope clarified: TS signs, Rust verifies
+
 ## [0.1.2.0] - 2026-03-20
 
 ### Fixed
