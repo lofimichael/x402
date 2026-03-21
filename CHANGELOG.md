@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.4.1] - 2026-03-21
+
+### Fixed
+- Sign metadata after finalizing `encryptedPayloadOffset` — previously signed with placeholder value 0, causing signature verification to fail on the written binary (Codex review finding)
+
 ## [0.1.4.0] - 2026-03-21
 
 ### Added
