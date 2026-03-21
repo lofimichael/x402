@@ -4,8 +4,8 @@ Blockchain-verified executable protection system. Monorepo with TypeScript packa
 
 ## Monorepo Layout
 
-- `packages/core` — **@x402-sign/core**: Types, crypto (SHA-256, AES-256-GCM, HKDF), x402 payment client, license caching
-- `packages/cli` — **@x402-sign/cli**: CLI tool (`protect`, `inspect`, `verify`, `info` commands). Uses commander.js, chalk, ora
+- `packages/core` — **@x402-sign/core**: Types, crypto (SHA-256, AES-256-GCM, HKDF), Ed25519 signing, x402 payment client, license caching
+- `packages/cli` — **@x402-sign/cli**: CLI tool (`protect`, `inspect`, `verify`, `keygen`, `info` commands). Uses commander.js, chalk, ora
 - `packages/stubs` — **x402-stub** (Rust): Cross-platform loader stubs for PE/ELF/Mach-O. Same crypto algorithms, cross-tested with TS
 - `schemas/` — JSON schemas (metadata v2 is the target: `schemas/metadata-v2.schema.json`)
 
@@ -41,6 +41,21 @@ npm run typecheck  # TypeScript type checking
 - **License cache**: `~/.x402-licenses/{fileHash}/license.json`
 - **Hardware fingerprinting** for machine-bound licenses
 - **CI**: GitHub Actions — TS tests, Rust tests (multi-platform matrix), crypto compat, integration, security audit
+
+## Metadata (v2)
+
+Schema source of truth: `schemas/metadata-v2.schema.json`. Key fields:
+- `version: 2`, `magic: "x402"`, `resource` (top-level)
+- `payments[]` — array of payment entries (x402 on-chain or Stripe MPP)
+- `signature` — Ed25519 over JCS-canonicalized metadata (RFC 8785)
+- `licensing` — model (perpetual/pay-per-run/subscription), maxRuns, validDays
+
+## Ed25519 Signing
+
+- **TS**: `@noble/ed25519` v3 — `generateKeypair()`, `signMetadata()`, `verifyMetadataSignature()`
+- **Rust**: stubs verify-only (signing is CLI/core responsibility)
+- **JCS**: RFC 8785 canonicalization before signing — signature field excluded from signed payload
+- Sign metadata **after** `encryptedPayloadOffset` is finalized
 
 ## Crypto Compatibility (Critical)
 
